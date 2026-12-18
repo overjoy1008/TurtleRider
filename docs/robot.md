@@ -29,7 +29,7 @@ Numbers 1–202 map to `tb3-NN` and ROS domain `30 + N`. TurtleRider uses the co
 | --- | --- |
 | No IP | Check the number, Wi-Fi and robot startup. From the project folder, try `bash tools/find_robot.sh tb3-07` with your own hostname on the authorized network. |
 | Host key changed | Stop and confirm the identity with the team. Do not bypass host verification. |
-| No browser | Open the terminal URL. If the port is busy, use `bash run.sh --demo --port 8770`. |
+| No window opens | Check that Chrome or Chromium is installed. Run the launcher from a graphical desktop and check the terminal for startup errors. |
 | Drive still preparing | Wait for bringup and the initial map. A first arm build may take several minutes. Do not repeatedly restart the board. |
 | No camera | Check `/camera/image_raw/compressed`. Only the camera retries. A slow attempt finishes before another starts. |
 | Missing data or delayed scan | Stop. The last scan dims during a brief gap. After three continuous seconds the HUD clears it and shows a warning. Check the ROS domain, transforms and clock sync on both machines. Never use BOLD to bypass a fault. |

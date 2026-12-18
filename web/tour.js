@@ -18,8 +18,11 @@
     <section id="tour-intro" hidden>
       <div class="tour-kicker">TurtleBot3 &nbsp; / &nbsp; Driver guide</div>
       <h1>TurtleRider</h1>
-      <p>Ubuntu 24.04 &nbsp; / &nbsp; Open Terminal in the extracted folder.</p>
-      <pre>sudo apt install python3-numpy python3-pil python3-yaml
+      <p>Ubuntu 24.04 &nbsp; / &nbsp; Open Terminal and run these commands.</p>
+      <pre>git clone https://github.com/overjoy1008/TurtleRider.git
+cd TurtleRider
+sudo apt update
+sudo apt install python3-numpy python3-pil python3-yaml
 bash run.sh --demo</pre>
       <p id="intro-robot">Robot &nbsp; / &nbsp; ROS 2 Jazzy · bash run.sh → Find IP &amp; connect → Verified → Drive</p>
     </section>

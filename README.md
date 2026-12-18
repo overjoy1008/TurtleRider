@@ -10,15 +10,17 @@ Drive a TurtleBot3 Waffle Pi from its camera feed, build a map and send it back 
 
 ## First drive
 
-On GitHub, select **Code → Download ZIP**. Extract the archive and open Terminal in the folder that contains `run.sh`. Run the following commands.
+Open Terminal on Ubuntu 24.04. If Git is missing, install it once with `sudo apt update && sudo apt install git`.
 
 ```bash
+git clone https://github.com/overjoy1008/TurtleRider.git
+cd TurtleRider
 sudo apt update
 sudo apt install python3-numpy python3-pil python3-yaml
 bash run.sh --demo
 ```
 
-Chrome or Chromium opens automatically. If no window opens, visit [127.0.0.1:8768](http://127.0.0.1:8768) in a browser on this computer. Keep the terminal open. If your port is busy, use the address printed by the launcher.
+TurtleRider opens automatically in Chrome or Chromium. Keep the terminal open while driving.
 
 1. Select **Drive**. The map starts at **Home**. Choose **SAFE** at the top left. **Tab** toggles the profile. Normal sessions start in **BOLD**, which has **no automatic obstacle braking**.
 2. Hold **W** briefly, release it, then press **R** to stop. **S** reverses. **A / D** steer. Select **Keyboard** to reveal the on-screen pad.
