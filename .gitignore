@@ -1,0 +1,16 @@
+__pycache__/
+.pytest_cache/
+sessions/
+config.json
+.ssh-password
+controls.json
+*.pyc
+recordings/
+.tools/
+.env
+.env.*
+*.mp4
+*.webm
+*.log
+*.pem
+*.key
