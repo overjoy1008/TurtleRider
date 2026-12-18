@@ -1,6 +1,12 @@
 # TurtleRider
 
-Drive a TurtleBot3 Waffle Pi, map the room, save places and navigate back to them. **Try Demo first.** It runs on Ubuntu 24.04 without ROS, a robot or a network connection once the packages are installed.
+Drive a TurtleBot3 Waffle Pi from its camera feed, build a map and send it back to saved places.
+
+![TB3-52 driving at 24 cm/s with its live camera feed, map, LiDAR and orientation readings](docs/tb3-52-drive.jpg)
+
+*Real run on TB3-52. The robot is moving at 24 cm/s, 1.6 m from Home. This run used BOLD. Choose SAFE for your first drive.*
+
+**Try Demo first.** It runs on Ubuntu 24.04 without ROS, a robot or a network connection once the packages are installed.
 
 ## First drive
 
@@ -20,9 +26,11 @@ Chrome or Chromium opens automatically. If no window opens, visit [127.0.0.1:876
 4. With the wheels stopped, open **ARM → On**. Wait for the ready pose. Use **← / →** to rotate and **↑ / ↓** to adjust reach. Try **Grip**, **Open fully** or a slider.
 5. Press **Esc → Save and return**. Look for `map.pgm`, `map.yaml`, `markers.json` and `session.json` under `sessions/<date-ID>/`. Choose **Exit** to close TurtleRider.
 
-![TurtleRider Demo showing the live map, wheel speeds, LiDAR and two rows of instrument readings](web/tour-cover.png)
-
 ## Read the HUD
+
+![Live TB3-52 front-left proximity warning at 25 cm and matching red LiDAR return](docs/tb3-52-lidar.jpg)
+
+*On the same run, the red mark on the upper left of the LiDAR circle matches the front-left warning at 25 cm. The warning remains visible in BOLD, which does not brake automatically.*
 
 | Display | What to look for |
 | --- | --- |
