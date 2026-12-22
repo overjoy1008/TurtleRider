@@ -6,36 +6,60 @@
 
 ## 1. PC와 로봇 준비
 
-- PC와 로봇을 팀에서 사용하는 **같은 Wi-Fi**에 연결하세요. Ubuntu 패키지 설치와 별도로 양쪽에 **ROS 2 Jazzy**와 TurtleBot3 환경을 준비하세요.
+- PC와 로봇을 팀에서 사용하는 **같은 Wi-Fi**에 연결하세요.
 - 충전한 배터리로 전원을 공급하고 주행에 걸리는 케이블을 분리하세요. 주행 경로와 회전 공간을 비우고 Controller를 중립에 두세요.
 - 로봇팔이 있다면 팔이 LiDAR 위로 떨어지지 않도록 단단한 받침으로 지지하고, 팔과 집게 주변에서 손과 물건을 치우세요.
 
 <img src="guide/tb3-manipulator-mounted.jpg" width="420" alt="TurtleBot3 위에 장착된 원통형 LiDAR와 접힌 로봇팔, 집게의 위치">
 
-<details>
-<summary>처음 연결한다면 · ROS 2 환경 확인</summary>
+### PC setup
 
-PC에는 Ubuntu 24.04, ROS 2 Jazzy, Fast DDS, Cartographer ROS, Nav2와 TurtleBot3용 Cartographer 및 Navigation 패키지가 필요합니다. PC의 Terminal에서 아래 명령을 실행하면 로봇을 움직이지 않고 설치 상태를 확인할 수 있습니다.
+**Robot → Drive**를 누르면 수동 주행에서도 Cartographer가 지도를 만들고 Nav2가 경로와 충돌 감시를 준비합니다. **Demo**에는 ROS 2나 Gazebo가 필요 없습니다.
+
+1. Ubuntu 24.04에서 TurtleRider를 열고 **Robot** 탭을 선택하세요. **Robot number**가 보이면 PC 준비가 끝났습니다. [기기 번호 입력](#2-robot-탭-열기)으로 넘어가세요.
+2. **Robot setup**이 보이면 **Missing packages**를 펼치세요. **Install missing packages**를 누르고 설치 목록과 Ubuntu 관리자 인증 요청을 확인하세요. 설치가 끝나면 **TurtleRider만 종료하고 다시 실행**하세요.
+3. **Install missing packages**가 보이지 않고 `Enable the ROS 2 Jazzy apt repository`가 표시되면 [ROS 2 공식 안내](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html#enable-required-repositories)의 **Enable required repositories**에 따라 Ubuntu Universe와 `ros2-apt-source`를 설정하세요. Terminal에서 `sudo apt update`를 실행한 뒤 **Check again**을 누르세요.
+
+![Robot setup에서 누락된 TurtleBot3 Cartographer와 Navigation2 패키지 두 개와 Install missing packages 버튼이 보이는 화면](guide/robot-setup.png)
+
+*수업용 Workspace에 있는 패키지도 인식합니다. 사진처럼 두 패키지만 빠져 있으면 두 개만 설치 목록에 나옵니다.*
+
+<details>
+<summary>PC에서 확인하는 항목과 Terminal 설치 방법</summary>
+
+- **기본 실행**에는 Python 3, NumPy, Pillow, PyYAML이 필요합니다. Ubuntu 패키지에는 GTK와 WebKit, SSH와 네트워크 도구, FFmpeg도 의존성으로 지정돼 있습니다. Git으로 실행하면 필요한 기본 패키지가 없을 때 설치 안내가 나옵니다.
+- **실물 주행**은 ROS 2 Jazzy, Fast DDS, Cartographer ROS, Nav2, TurtleBot3의 `turtlebot3_lds_2d.lua`와 `waffle_pi.yaml`을 확인합니다. `/opt/ros/jazzy/setup.bash`와 PC의 `~/turtlebot3_ws/install/setup.bash`가 있으면 자동으로 불러옵니다.
+- **PC 진단**은 Ubuntu 패키지에서 `turtlerider --check`, Git에서 `cd ~/TurtleRider` 후 `bash run.sh --check`로 실행합니다. 로봇에 접속하지 않습니다. [Demo와 녹화 확인](update.md#설치-확인)
+
+수업용 Workspace가 없는 새 PC에서 직접 설치하려면 ROS 2 저장소를 등록한 뒤 아래 명령을 사용하세요. 기존 Workspace를 쓰고 있다면 **Robot** 탭에 표시되는 항목만 설치하세요.
 
 ```bash
-source /opt/ros/jazzy/setup.bash
-if [ -f ~/turtlebot3_ws/install/setup.bash ]; then source ~/turtlebot3_ws/install/setup.bash; fi
-for pkg in cartographer_ros nav2_bringup turtlebot3_cartographer turtlebot3_navigation2; do
-  ros2 pkg prefix "$pkg"
-done
+sudo apt update
+sudo apt install ros-jazzy-ros-base ros-jazzy-rmw-fastrtps-cpp ros-jazzy-tf2-ros-py \
+  ros-jazzy-cartographer ros-jazzy-cartographer-ros \
+  ros-jazzy-navigation2 ros-jazzy-nav2-bringup \
+  ros-jazzy-turtlebot3-cartographer ros-jazzy-turtlebot3-navigation2
 ```
 
-네 패키지의 경로가 각각 출력되는지 확인하세요. 누락된 패키지가 있으면 팀의 ROS 2 Workspace 설정을 먼저 확인하세요. 같은 ROS Domain에서 주행이나 Mapping을 제어하는 다른 프로그램은 종료하세요.
-
-로봇에는 SSH, 기기 번호에 맞는 계정, ROS 2 Jazzy와 빌드된 `~/turtlebot3_ws`가 필요합니다. 기본 대상은 LDS-03을 사용하는 Waffle Pi입니다. 카메라를 사용할 때는 `/camera/image_raw/compressed`가 필요하며, `~/tb3_camera_ws`가 있으면 해당 환경을 사용합니다. 첫 연결에 펌웨어 업로드는 필요하지 않습니다.
+설치 후 앱을 다시 여세요. 이미 설치된 패키지가 계속 누락되거나 설정 파일 오류가 뜨면 수업용 Workspace가 오래된 설정을 먼저 불러오는지 확인하세요. [ROBOTIS PC Setup](https://emanual.robotis.com/docs/en/platform/turtlebot3/quick-start/)
 
 </details>
+
+### 로봇 준비
+
+SSH 인증 후 Raspberry Pi에 설치된 주행 패키지와 설정을 확인합니다. **Robot setup · Missing**이 뜨면 표시된 항목을 로봇에서 먼저 준비하세요. PC의 설치 버튼은 Raspberry Pi의 패키지나 펌웨어를 바꾸지 않습니다.
+
+- **Waffle Pi · LDS-03**에는 기기 번호에 맞는 SSH 계정, ROS 2 Jazzy, Fast DDS, 빌드한 `~/turtlebot3_ws`, `robot_state_publisher`와 `coin_d4_driver`가 필요합니다. 기본형은 `turtlebot3_bringup`, `turtlebot3_description`, `turtlebot3_node`도 확인합니다.
+- **ARM** 기기는 호환 펌웨어와 로봇팔 설정, `ros2_control` 제어기, Xacro, DYNAMIXEL SDK가 필요합니다. 로봇팔 제어기를 새로 빌드할 때는 Pi에서 `colcon`, `cmake`, C++ 컴파일러를 확인합니다. 준비된 빌드는 재사용합니다.
+- **카메라**는 `/camera/image_raw/compressed`를 사용합니다. 자동 실행에 필요한 `camera.launch.py`, `camera_ros`, `compressed_image_transport`가 빠지면 **Camera setup**으로 표시됩니다. `~/tb3_camera_ws`가 있으면 함께 사용합니다. 카메라 준비 여부는 주행 연결을 막지 않습니다.
+
+같은 ROS Domain에서 주행이나 Mapping을 제어하는 다른 프로그램은 종료하세요.
 
 ## 2. Robot 탭 열기
 
 **Ubuntu 패키지로 설치했다면** TurtleRider를 열고 오른쪽 **Robot** 탭을 선택하세요.
 
-**Git으로 받았다면** 실행 중인 Demo를 **Esc → Save and return → Exit**로 종료하세요. 새 Terminal에서 `cd ~/TurtleRider`로 이동한 뒤, 처음 한 번은 연결 도구를 설치하고 `--demo`를 뺀 명령으로 실행하세요. 다른 위치에 받았다면 `run.sh`가 있는 폴더로 이동하세요.
+**Git으로 받았다면** Demo에서도 **Robot** 탭을 선택할 수 있습니다. 실물 모드로 바로 시작하려면 앱을 종료하고 Terminal에서 `cd ~/TurtleRider`로 이동하세요. 연결 도구를 직접 설치할 때만 첫 줄을 실행하세요.
 
 ```bash
 sudo apt install openssh-client dnsutils iputils-ping iproute2 network-manager zenity

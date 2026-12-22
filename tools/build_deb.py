@@ -15,7 +15,7 @@ app.py askpass.py camera_retry.py controller_handoff.py core.py discovery.py eng
 hud_telemetry.py manipulator.py manipulator.launch.py manipulator_build.py
 manipulator_config.json manual.launch.py nav_config.py power_prepare.py recording.py
 remote_control.py robot.py robot_geometry.json robot_geometry.py robot_power.py run.sh
-tools/find_robot.sh tools/desktop.py tools/dependencies.py
+tools/find_robot.sh tools/desktop.py tools/dependencies.py tools/robot_setup.py
 """.split()
 
 

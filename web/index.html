@@ -11,7 +11,21 @@
 <section id="lobby"><div class="lobby-copy"><h1>TurtleRider</h1><div class="lobby-actions">
 <section id="robot-power" class="power-card"><h2>Robot power</h2><p id="power-status" role="status">Available after SSH connects.</p><div class="power-actions"><button id="robot-reboot" class="secondary" disabled>↻ Reboot</button><button id="robot-shutdown" class="quit" disabled>⏻ Shutdown</button></div></section>
 <button id="exit-button" class="lobby-exit">Exit <span>↗</span></button></div></div>
-<div class="connection-card"><div class="card-heading"><div><h2>Connect</h2></div><span class="pill" id="connection-badge">Idle</span></div><div class="mode-tabs"><button class="selected" id="robot-tab">Robot</button><button id="demo-tab">Demo</button></div><div id="demo-info" class="hidden"><h2>Warehouse practice</h2><p>Drive, map a route and try the arm with simulated sensors. No robot connection is needed.</p><p><kbd>WASD</kbd> Drive <kbd>R</kbd> Stop <kbd>Esc</kbd> Menu</p></div><label class="robot-number-label" id="number-label">Robot number<div class="robot-number-field"><span>tb3-</span><input id="robot-number" placeholder="00" inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" autocomplete="off" aria-label="Robot number"></div></label><div class="checks" id="network-checks"><div><span>Wi-Fi interface<small id="wifi-info">Checking…</small></span></div><div><span>Robot IP &amp; ping<small id="ping-info">Enter your robot number</small></span></div><div><span>SSH connection<small id="ssh-info">Idle</small></span></div></div><p id="connection-message" class="connection-message"></p><progress id="arm-prepare-progress" class="hidden" max="100" aria-label="Preparing arm controller"></progress><button id="connect-button" class="primary">Find IP &amp; connect <span>↗</span></button><button id="play-button" class="primary hidden">Drive <span>▶</span></button><button id="disconnect-button" class="disconnect hidden">Disconnect and change robot</button></div></section>
+<div class="connection-card"><div class="card-heading"><div><h2>Connect</h2></div><span class="pill" id="connection-badge">Idle</span></div><div class="mode-tabs"><button class="selected" id="robot-tab">Robot</button><button id="demo-tab">Demo</button></div><div id="demo-info" class="hidden"><h2>Warehouse practice</h2><p>Drive, map a route and try the arm with simulated sensors. No robot connection is needed.</p><p><kbd>WASD</kbd> Drive <kbd>R</kbd> Stop <kbd>Esc</kbd> Menu</p></div>
+<section id="robot-setup" class="hidden" aria-live="polite">
+  <h2 id="setup-title">Checking this PC…</h2>
+  <p id="setup-message"></p>
+  <details id="setup-details" class="hidden">
+    <summary id="setup-summary">Missing packages</summary>
+    <pre id="setup-packages"></pre>
+  </details>
+  <button id="setup-install" class="primary hidden">Install missing packages <span>↗</span></button>
+  <div class="setup-actions">
+    <button id="setup-check" class="secondary hidden">Check again</button>
+    <a id="setup-guide" href="https://github.com/overjoy1008/TurtleRider/blob/main/docs/robot.md#pc-setup" target="_blank" rel="noopener noreferrer">Setup guide ↗</a>
+  </div>
+</section>
+<label class="robot-number-label" id="number-label">Robot number<div class="robot-number-field"><span>tb3-</span><input id="robot-number" placeholder="00" inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" autocomplete="off" aria-label="Robot number"></div></label><div class="checks" id="network-checks"><div><span>Wi-Fi interface<small id="wifi-info">Checking…</small></span></div><div><span>Robot IP &amp; ping<small id="ping-info">Enter your robot number</small></span></div><div><span>SSH connection<small id="ssh-info">Idle</small></span></div></div><p id="connection-message" class="connection-message"></p><progress id="arm-prepare-progress" class="hidden" max="100" aria-label="Preparing arm controller"></progress><button id="connect-button" class="primary">Find IP &amp; connect <span>↗</span></button><button id="play-button" class="primary hidden">Drive <span>▶</span></button><button id="disconnect-button" class="disconnect hidden">Disconnect and change robot</button></div></section>
 
 <section id="game" class="tr52-screen hidden" aria-label="TurtleRider driving HUD">
     <img id="camera" alt="Robot camera" class="tr52-camera hidden">

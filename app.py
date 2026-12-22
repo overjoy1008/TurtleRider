@@ -16,6 +16,7 @@ import threading
 import time
 
 from engine import Engine
+from tools.robot_setup import RobotSetup
 from recording import Recording, MAX_CHUNK, encoder
 
 ROOT=Path(__file__).resolve().parent
@@ -85,7 +86,7 @@ def make_server(engine,port=8768,recording=None,offline=False):
                 if not 0<length<16000:raise ValueError('요청 크기가 올바르지 않습니다.')
                 data=json.loads(self.rfile.read(length))
                 if not secrets.compare_digest(str(self.headers.get('X-TurtleRider-Token',data.pop('token',''))),token):return self.send(403,{'error':'인증되지 않은 명령입니다.'})
-                if offline and path in ('/api/connect','/api/robot-number','/api/power','/api/camera/reconnect'):
+                if offline and path in ('/api/connect','/api/robot-number','/api/power','/api/camera/reconnect','/api/setup/check','/api/setup/install'):
                     return self.send(403,{'error':'Offline rehearsal only.'})
                 if recording and path=='/api/record/start':
                     with engine.lock:
@@ -101,7 +102,12 @@ def make_server(engine,port=8768,recording=None,offline=False):
                     return self.send(200,{'ok':True})
                 if recording and recording.status=='recording' and path=='/api/navigate':
                     raise ValueError('Check the route and use the guided Home button.')
-                if path=='/api/connect':engine.connect(data)
+                if path=='/api/setup/check':engine.check_setup()
+                elif path=='/api/setup/install':
+                    if data!={'confirmed':True} or data['confirmed'] is not True:
+                        raise ValueError('Confirm the installation from Robot setup.')
+                    engine.check_setup(install=True)
+                elif path=='/api/connect':engine.connect(data)
                 elif path=='/api/robot-number':engine.configure_robot(data['number'])
                 elif path=='/api/demo':engine.select_demo()
                 elif path=='/api/disconnect':engine.disconnect()
@@ -160,7 +166,9 @@ def main():
     data_root=Path(os.environ.get('TURTLERIDER_DATA_DIR') or ROOT)
     data_root.mkdir(mode=0o700,parents=True,exist_ok=True)
     reconnect=not (args.demo or args.record or args.desktop) and (data_root/'config.json').is_file()
-    engine=Engine(args.demo,auto_connect=reconnect,data_root=data_root)
+    setup=None if args.demo and args.record else RobotSetup()
+    if not args.demo:setup.begin()
+    engine=Engine(args.demo,auto_connect=reconnect,data_root=data_root,robot_setup=setup)
     if args.record:engine.set_manual_profile('safe')
     recording=Recording(data_root/'recordings') if args.record else None
     try:server=make_server(engine,args.port,recording=recording,offline=args.demo and args.record)
@@ -174,8 +182,8 @@ def main():
     if native and not args.no_browser and not args.record:
         browser=subprocess.Popen([sys.executable,str(ROOT/'tools/desktop.py'),'--window',url])
     elif not args.no_browser:
-        import shutil
-        chrome=shutil.which('google-chrome') or shutil.which('chromium')
+        from tools.dependencies import browser as find_browser
+        chrome=find_browser()
         if chrome:
             profile=tempfile.TemporaryDirectory(prefix='turtlerider-browser-')
             browser=subprocess.Popen([chrome,url if args.record else '--app='+url,'--start-fullscreen' if args.record else '--window-size=1440,810','--no-first-run','--no-default-browser-check',

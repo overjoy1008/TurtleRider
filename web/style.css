@@ -63,3 +63,13 @@ h1{margin:0;font:400 4.12cqw/1.15 TR52Text,Arial,sans-serif;letter-spacing:-.05e
 #demo-info h2{font-size:1.25em;color:var(--text)}
 #demo-info kbd{font-size:.87em;margin:0 .18em 0 .58em}
 #demo-info kbd:first-child{margin-left:0}
+
+#robot-setup{padding:8px 0 2px}
+#robot-setup h2{font-size:21px;margin:0 0 10px}
+#setup-message{color:var(--muted);font-size:16px;line-height:1.5;margin:0 0 16px}
+#setup-details{margin:0 0 18px;font-size:15px;color:var(--text)}
+#setup-details summary{cursor:pointer}
+#setup-packages{font:14px/1.6 monospace;max-height:9em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#101014;padding:12px;color:var(--muted)}
+.setup-actions{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px}
+#setup-guide{color:var(--yellow);font-size:16px;text-underline-offset:4px}
+#setup-check{width:auto}

@@ -11,15 +11,15 @@ PYTHON = {'numpy': 'python3-numpy', 'PIL': 'python3-pil', 'yaml': 'python3-yaml'
 ROBOT = {'ssh': 'openssh-client', 'dig': 'bind9-dnsutils', 'ping': 'iputils-ping',
          'ip': 'iproute2', 'nmcli': 'network-manager', 'zenity': 'zenity'}
 DESKTOP = ('python3-gi', 'gir1.2-gtk-3.0', 'gir1.2-webkit2-4.1')
-DEB_DEPENDS = ('python3', *PYTHON.values(), *DESKTOP, *ROBOT.values(), 'ffmpeg')
+DEB_DEPENDS = ('python3', *PYTHON.values(), *DESKTOP, *ROBOT.values(), 'ffmpeg', 'pkexec')
 
 
 def missing(options):
     packages = [pkg for module, pkg in PYTHON.items() if importlib.util.find_spec(module) is None]
     desktop = '--desktop' in options
     recording = '--record' in options
-    # A normal desktop window opens Demo first and also offers the Robot tab.
-    if '--demo' not in options or (desktop and not recording):
+    # Robot mode checks these again when selected from the Demo window.
+    if '--demo' not in options:
         packages += [pkg for cmd, pkg in ROBOT.items() if not shutil.which(cmd)]
     if (desktop or os.getenv('TURTLERIDER_NATIVE')=='1') and not recording:
         try:
@@ -39,6 +39,34 @@ def missing(options):
     return packages
 
 
+def apt_command(packages):
+    return ['/usr/bin/apt-get', 'install', '--no-remove', '--no-upgrade', '-y', *packages]
+
+
+def browser():
+    return next((cmd for cmd in ('google-chrome','google-chrome-stable','chromium') if shutil.which(cmd)),None)
+
+
+def recording_problem():
+    if not browser():
+        return 'Install Google Chrome or Chromium for tab recording.'
+    encoder = shutil.which('ffmpeg') or ROOT/'.tools/ffmpeg'
+    if not os.access(encoder,os.X_OK):
+        return 'Install FFmpeg for recording.'
+    try:
+        result = subprocess.run([str(encoder),'-hide_banner','-encoders'], capture_output=True, text=True, timeout=8)
+    except (OSError,subprocess.SubprocessError):
+        return 'Check the FFmpeg installation.'
+    if result.returncode or 'libx264' not in result.stdout.split():
+        return 'Install FFmpeg with the libx264 encoder for MP4 export.'
+    folder=Path(os.getenv('TURTLERIDER_DATA_DIR') or ROOT)/'recordings'
+    while not folder.exists() and folder != folder.parent:
+        folder=folder.parent
+    if shutil.disk_usage(folder).free < 1024**3:
+        return 'Free at least 1 GB before recording.'
+    return ''
+
+
 def main(options):
     if '--help' in options or '-h' in options:
         return
@@ -50,7 +78,7 @@ def main(options):
         return
     if not Path('/usr/bin/apt-get').exists():
         raise SystemExit('Ubuntu packages required: ' + ' '.join(packages))
-    command = ['/usr/bin/apt-get', 'install', '--no-remove', '--no-upgrade', '-y', *packages]
+    command = apt_command(packages)
     if sys.stdin.isatty():
         print('TurtleRider · sudo ' + ' '.join(command), flush=True)
         prefix = ['/usr/bin/sudo']

@@ -1,6 +1,6 @@
 # Ubuntu 24.04에서 TurtleRider 설치하기
 
-**[TurtleRider.deb 다운로드](https://github.com/overjoy1008/TurtleRider/releases/latest/download/TurtleRider.deb)** · [Demo 조작법](demo.md) · [이미 설치했다면](../README.md#두-번째-실행부터)
+**[TurtleRider.deb 다운로드](https://github.com/overjoy1008/TurtleRider/releases/latest/download/TurtleRider.deb)** · [Demo 조작법](demo.md) · [다시 실행](../README.md#두-번째-실행부터) · [업데이트](update.md)
 
 ## 1. 설치 파일 우클릭 → Open With…
 
@@ -20,7 +20,7 @@
 
 ![Ubuntu App Center에서 연 turtlerider 패키지, 외부 패키지 경고와 초록색 Install 버튼](ubuntu/install.png)
 
-Ubuntu의 설치 확인 창에서 인증하고 설치가 끝날 때까지 기다리세요. 이때 필요한 비밀번호는 **이 PC의 관리자 비밀번호**입니다. 로봇의 SSH 연결은 나중에 진행합니다. Ubuntu가 Python, GTK, WebKit, FFmpeg 등 필요한 패키지를 함께 설치합니다.
+Ubuntu의 설치 확인 창에서 **이 PC의 관리자 비밀번호**로 인증하세요. Ubuntu가 Python, GTK, WebKit, SSH 도구와 FFmpeg를 함께 설치합니다. 실물 주행용 [ROS 2 패키지](robot.md#pc-setup)는 **Robot** 탭에서 따로 점검합니다.
 
 ## 3. 첫 실행과 바탕화면 아이콘
 

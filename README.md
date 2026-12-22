@@ -10,7 +10,9 @@ TurtleBot3 Waffle Pi의 카메라 영상을 보며 주행하고, 지도를 만�
 
 ## 첫 설치 및 실행
 
-Ubuntu 24.04에서 아래 두 방법 중 하나를 선택하세요. **Demo**는 실물 로봇과 ROS 2 없이도 실행할 수 있습니다.
+Ubuntu 24.04에서 아래 두 방법 중 하나를 선택하세요. 이미 설치했다면 [업데이트 방법](docs/update.md)을 확인하세요.
+
+**Demo**는 ROS 2와 실물 로봇 없이 실행됩니다. **Robot**은 수동 주행에도 Cartographer와 Nav2가 필요합니다. [PC 준비하기](docs/robot.md#pc-setup)
 
 ### Ubuntu 패키지(.deb)
 
@@ -60,7 +62,7 @@ bash run.sh
 
 ## 로봇 연동하기
 
-PC와 로봇을 같은 Wi-Fi에 연결하고 **Robot** 탭에 기기 번호를 입력하세요. [사진으로 보기 →](docs/robot.md)
+PC와 로봇을 같은 Wi-Fi에 연결하세요. **Robot** 탭에서 PC 점검이 끝나면 기기 번호를 입력하세요. [사진으로 보기 →](docs/robot.md)
 
 ## HUD 읽는 법
 
@@ -68,7 +70,7 @@ PC와 로봇을 같은 Wi-Fi에 연결하고 **Robot** 탭에 기기 번호를 �
 
 ## 주행 녹화하기
 
-Chrome 또는 Chromium과 FFmpeg, 최소 1 GB의 여유 공간이 필요합니다. 실행 중인 TurtleRider를 종료하고 녹화 모드로 다시 여세요.
+Chrome 또는 Chromium, FFmpeg(`libx264`), 여유 공간 1 GB 이상이 필요합니다. [녹화 환경 확인](docs/update.md#설치-확인) 후 실행 중인 TurtleRider를 종료하고 녹화 모드로 다시 여세요.
 
 - **Ubuntu 패키지**는 앱 목록에서 **TurtleRider**를 우클릭한 뒤 **Record Demo** 또는 **Record Robot**을 선택하세요.
 - **Git**은 Terminal에서 `cd ~/TurtleRider`로 이동하세요. FFmpeg가 없으면 `sudo apt install ffmpeg`를 한 번 실행하세요. Demo 녹화는 `bash run.sh --demo --record`, 실물 녹화는 `bash run.sh --record`로 시작합니다.

@@ -35,6 +35,11 @@ def ensure(ssh,progress=None):
     check=ssh.execute('cat ~/'+workspace+'/ready.sha256 2>/dev/null || true',5)
     if check.stdout.strip()==version:
         report('팔 제어기 준비 완료 · 기존 빌드 재사용',100);return workspace
+    # Cached controllers do not need build tools.
+    probe=ssh.execute('for tool in colcon cmake c++; do command -v "$tool" >/dev/null || echo "$tool"; done',8)
+    if probe.returncode or probe.stdout.strip():
+        missing=', '.join(probe.stdout.split()) or 'build tools'
+        raise ValueError('Robot setup · Missing ARM build tools: '+missing)
     report('팔 제어기 최초 준비 · 파일 전송 중',0)
     print('TurtleRider · 팔 슬라이더 제어기 빌드 · 보드 재시작·팔 동작 없음',flush=True)
     result=ssh.execute('mkdir -p ~/'+workspace+'/src',5)

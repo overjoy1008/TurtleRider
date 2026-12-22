@@ -112,6 +112,15 @@ def window(url):
         bar.pack_end(add)
     view = WebKit2.WebView.new_with_context(WebKit2.WebContext.new_ephemeral())
     view.connect('context-menu', lambda *_: True)
+    def external_guide(view, decision, kind):
+        if kind != WebKit2.PolicyDecisionType.NEW_WINDOW_ACTION:
+            return False
+        uri = decision.get_navigation_action().get_request().get_uri()
+        decision.ignore()
+        if uri == 'https://github.com/overjoy1008/TurtleRider/blob/main/docs/robot.md#pc-setup':
+            Gtk.show_uri_on_window(win, uri, Gtk.get_current_event_time())
+        return True
+    view.connect('decide-policy', external_guide)
     win.add(view)
     win.show_all()
     view.grab_focus()

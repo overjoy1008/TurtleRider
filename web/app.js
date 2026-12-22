@@ -105,7 +105,12 @@ $('radio-install-confirm').onclick=()=>act(async()=>{const button=$('radio-insta
 function updateRadio(){const r=state.radio||{};const installing=r.installing||state.phase==='installing';$('radio-play').disabled=installing||state.kind==='robot'&&!state.connected||r.installed&&state.phase!=='playing';$('radio-play').setAttribute('aria-pressed',String(!!r.playing));$('radio-stop').disabled=installing||!r.installed;$('radio-install-open').disabled=installing||state.kind!=='robot'||!state.connected;$('radio-install-open').textContent=r.installed?'Reinstall radio':'Install radio';$('radio-menu-status').textContent=englishMessage(r.error||r.status||'Setup required','Check the radio controller')+' · 125 BPM · 240 ms eighth notes · D4';if(installing)$('connection-message').textContent='Installing radio · Board restarting · Playback off';}
 */
 $('demo-tab').onclick=()=>act(async()=>{await api('demo');selectedMode='demo';});
-$('robot-tab').onclick=()=>{selectedMode='robot';updateLobby();};
+$('robot-tab').onclick=()=>{
+ selectedMode='robot';updateLobby();
+ if(state?.robot_setup?.status==='idle')act(()=>api('setup/check'));
+};
+$('setup-check').onclick=()=>act(()=>api('setup/check'));
+$('setup-install').onclick=()=>act(()=>api('setup/install',{confirmed:true}));
 function selectedNumber(){
  const value=$('robot-number').value.trim();
  return /^\d{1,3}$/.test(value)&&Number(value)>=1&&Number(value)<=202?Number(value):null;
@@ -183,9 +188,27 @@ window.addEventListener('beforeunload',()=>{if(owned)fetch('/api/stop',{method:'
 let inputAgain=false;
 async function sendInput(immediate=false){if(!owned||state?.phase!=='playing')return;if(postBusy){if(immediate)inputAgain=true;return;}postBusy=true;try{await api('input',{client,keys:[...keys],arm_keys:[...armKeys],sequence:++sequence,sent_at:Date.now()/1000},250);}catch(e){if(state?.manual_profile!=='bold')clearKeys();}finally{postBusy=false;if(inputAgain){inputAgain=false;sendInput();}}}
 setInterval(sendInput,80);
+function updateRobotSetup(setup){
+ const {status,packages,message,install}=setup;
+ const busy=status==='checking'||status==='idle'||status==='installing';
+ $('setup-title').textContent=({missing:'Robot setup',installing:'Installing packages…',restart:'Restart TurtleRider'})[status]||'Checking this PC…';
+ $('setup-message').textContent=message||(status==='installing'?'Confirm the request in Ubuntu. Keep this window open.':'Checking ROS 2, Cartographer, Nav2 and TurtleBot3.');
+ $('setup-summary').textContent='Missing packages ('+packages.length+')';
+ $('setup-packages').textContent=packages.join('\n');
+ show('setup-details',!!packages.length);show('setup-install',install);
+ show('setup-check',!busy&&status!=='restart');show('setup-guide',!busy);
+ $('connection-badge').textContent=busy?'Checking':'Setup';
+ $('connection-badge').classList.remove('ready');
+ $('connect-button').disabled=true;
+ for(const id of ['number-label','network-checks','connect-button','play-button','disconnect-button','robot-power','arm-prepare-progress'])show(id,false);
+ $('connection-message').textContent='';
+}
 function updateLobby(){if(!state)return;const mode=selectedMode||state.kind;const demo=mode==='demo';
 show('demo-info',demo);show('number-label',!demo);show('network-checks',!demo);
 $('robot-tab').classList.toggle('selected',!demo);$('demo-tab').classList.toggle('selected',demo);
+const needsSetup=!demo&&state.robot_setup&&state.robot_setup.status!=='ready';
+show('robot-setup',!!needsSetup);
+if(needsSetup){updateRobotSetup(state.robot_setup);return;}
 const number=selectedNumber(), target=number?'tb3-'+String(number).padStart(2,'0'):'';
 const match=state.kind==='robot'&&number!=null&&number===state.robot_number;
 const c=state.connection,w=c.wifi,ssh=match&&state.connected&&c.ssh===true;
@@ -209,6 +232,7 @@ $('connection-badge').textContent=state.phase==='powering'?'Power operation':sta
 $('connection-message').textContent=state.phase==='error'||state.phase==='connecting'?englishMessage(c.stage,state.phase==='error'?'Connection failed. Check the robot and network.':'Connecting…'):'';
 if(state.auto_connect&&!state.connected&&state.phase!=='connecting')$('connection-message').textContent=(state.phase==='error'?englishMessage(c.stage,state.phase==='error'?'Connection failed. Check the robot and network.':'Connecting…')+' · ':'')+state.retry_in+'s until retry';
 if(armPreparing){$('connection-message').textContent=englishMessage(prep.status,'Preparing arm control…')+(prep.percent==null?'':' '+prep.percent+'%')+' · '+(prep.elapsed||0)+'s elapsed';$('connection-badge').textContent='Preparing arm';$('connection-badge').classList.remove('ready');}else if(match&&!demo&&prep.error)$('connection-message').textContent=englishMessage(prep.error,'Arm setup failed. Check the controller log.');
+if(ssh&&c.camera_notice&&!$('connection-message').textContent)$('connection-message').textContent=c.camera_notice;
 if(!match||demo)$('connection-message').textContent='';
 show('robot-power',!demo);const powerReady=!demo&&ssh&&!state.power?.busy&&['lobby','playing','error'].includes(state.phase);
 for(const id of ['robot-reboot','robot-shutdown'])$(id).disabled=!powerReady;

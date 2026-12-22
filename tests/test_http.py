@@ -125,3 +125,21 @@ def test_manipulator_commands_require_owner_bool_and_supported_off(server):
     assert request(url+'/api/manipulator',{'client':'pilot','enabled':True},headers).status==200
     request(url+'/api/stop',{'reason':'R · 즉시 정지','pause':True},headers)
     assert engine.manipulator.phase=='holding' and engine.manipulator.pending is None
+
+
+def test_setup_requires_token_and_never_accepts_packages_from_browser(server,monkeypatch):
+    url,token,engine=server
+    headers={'X-TurtleRider-Token':token}
+    attempts=[]
+    monkeypatch.setattr(engine,'check_setup',lambda install=False:attempts.append(install))
+    with pytest.raises(urllib.error.HTTPError) as forbidden:
+        request(url+'/api/setup/install',{'confirmed':True})
+    assert forbidden.value.code==403
+    for payload in ({},{'confirmed':'yes'},{'confirmed':1},{'confirmed':True,'packages':['extra']}):
+        with pytest.raises(urllib.error.HTTPError) as rejected:
+            request(url+'/api/setup/install',payload,headers)
+        assert rejected.value.code==400
+    assert not attempts
+    request(url+'/api/setup/check',{},headers)
+    request(url+'/api/setup/install',{'confirmed':True},headers)
+    assert attempts==[False,True]

@@ -13,6 +13,7 @@ import uuid
 
 from core import Drive, Demo, marker, save_session, HARDWARE_LIMITS, validate_limits, MANUAL_PROFILES, BOLD_SCAN_TIMEOUT, ControlledStop
 from robot import SSH, Processes, interfaces
+from tools.robot_setup import RobotPrerequisiteError, check_remote
 from nav_config import configure_navigation, manual_collision_config
 from discovery import number_profile,robot_number
 # from radio import Radio
@@ -28,7 +29,8 @@ CAMERA_RETRY_SECONDS=5.0
 
 
 class Engine:
-    def __init__(self,demo=False,sessions_root=None,auto_connect=False,data_root=None):
+    def __init__(self,demo=False,sessions_root=None,auto_connect=False,data_root=None,robot_setup=None):
+        self.robot_setup=robot_setup
         self.data_root=Path(data_root) if data_root else ROOT
         self.sessions_root=Path(sessions_root) if sessions_root else self.data_root/'sessions'
         self.lock=threading.RLock();self.setup_lock=threading.Lock();self.close_lock=threading.Lock();self.closing=threading.Event();self.closed=threading.Event()
@@ -71,9 +73,16 @@ class Engine:
     def event(self,message,level='info'):
         with self.lock:self.events.append({'text':str(message),'level':level,'time':time.time()})
 
+    def check_setup(self,install=False):
+        with self.lock:
+            if not self.robot_setup or self.phase not in ('lobby','error') or self.folder or (self.kind=='robot' and self.connected):
+                raise ValueError('Return to the lobby and disconnect before checking software.')
+            self.robot_setup.begin(install)
+
     def configure_robot(self,number):
         with self.lock:
             if self.phase not in ('lobby','error','connecting'):raise ValueError('현재 세션을 먼저 종료하세요.')
+            if self.robot_setup:self.robot_setup.require_ready()
             profile=number_profile(number,self.profile)
             old_ssh=self.ssh;self.ssh=SSH();self.connection_generation+=1
             self.profile=profile;self.robot_selected=True;self.kind='robot';self.connected=False;self.phase='lobby';self.auto_connect=True;self.next_connect=0.
@@ -91,6 +100,7 @@ class Engine:
             if self.phase not in ('lobby','error'):raise ValueError('현재 연결 또는 세션을 먼저 종료하세요.')
             if self.connected and self.kind=='robot':return
             if automatic and (not self.auto_connect or data!=self.profile or self.kind!='robot'):return
+            if self.robot_setup:self.robot_setup.require_ready()
             if 'number' in data:data=number_profile(data['number'],self.profile)
             domain=int(data.get('domain',82))
             if not 0<=domain<=232:raise ValueError('ROS 도메인은 0~232 범위입니다.')
@@ -110,9 +120,16 @@ class Engine:
                         self.connection[key]=value;self.connection['stage']={'wifi':'Wi-Fi 확인','discovery':'find_robot.sh · '+profile['host']+' 검색 중','address':'IP 확인','ping':'ping 확인','ssh':'SSH 인증','verified':'연결 완료'}[key]
                 ssh.connect(profile['host'],profile['user'],profile['ip'],stage,refresh=automatic)
                 arm_present=arm_robot_config(profile['host']) is not None
+                camera_notice=''
+                if self.robot_setup:
+                    with self.lock:
+                        if self.closing.is_set() or generation!=self.connection_generation:ssh.close();return
+                        self.connection['stage']='Checking robot software…'
+                    camera_notice=check_remote(ssh,arm_present)
                 with self.lock:
                     if self.closing.is_set() or generation!=self.connection_generation:ssh.close();return
                     self.connected=True;self.phase='lobby';self.connection['ssh']=True;self.profile['ip']=ssh.ip
+                    self.connection['camera_notice']=camera_notice
                     self.arm_workspace=None
                     self.arm_preparation={'busy':arm_present,'status':'팔 제어기 확인 중','percent':None,'started':time.monotonic(),'error':''}
                     self.manipulator.prepare(arm_present,False)
@@ -145,6 +162,7 @@ class Engine:
                 ssh.close()
                 with self.lock:
                     if self.closing.is_set() or generation!=self.connection_generation:return
+                    if isinstance(exc,RobotPrerequisiteError):self.auto_connect=False
                     self.phase='error';self.connected=False;self.connection['ssh']=False;self.connection['stage']=str(exc)
                     self.arm_workspace=None;self.arm_preparation.update(busy=False,status='',error='')
                     self.next_connect=max(self.next_connect,time.monotonic())
@@ -154,6 +172,7 @@ class Engine:
     def connection_tick(self,now):
         with self.lock:
             if not (self.auto_connect and self.kind=='robot' and not self.connected and self.phase in ('lobby','error') and now>=self.next_connect):return
+            if self.robot_setup and self.robot_setup.snapshot()['status']!='ready':return
             profile=dict(self.profile)
         try:self.connect(profile,automatic=True)
         except ValueError as exc:
@@ -302,6 +321,7 @@ class Engine:
     def start(self,client):
         with self.lock:
             if not self.connected or self.phase not in ('lobby','error'):raise ValueError('연결 확인 후 플레이를 눌러 주세요.')
+            if self.kind=='robot' and self.robot_setup:self.robot_setup.require_ready()
             if self.kind=='robot' and self.manipulator.present and (self.arm_preparation['busy'] or not self.arm_workspace):
                 raise ValueError(self.arm_preparation['error'] or '초기 화면에서 팔 제어기 준비를 마친 뒤 플레이를 눌러 주세요.')
             self.pilot=client;self.phase='starting';self.mode='paused';self.drive=Drive();self.grid=None;self.png=b'';self.jpeg=b''
@@ -815,6 +835,7 @@ class Engine:
             hud=instruments.snapshot(ages, demo=bool(self.demo), require_wheels=self.manipulator.present) if instruments else {}
             arm_profile=arm_robot_config(self.profile['host']) if self.kind=='robot' and self.robot_selected else None
             return copy.deepcopy({'kind':self.kind,'phase':self.phase,'mode':self.mode,'connected':self.connected,'profile':self.profile,
+                'robot_setup':self.robot_setup.snapshot() if self.robot_setup else None,
                 'robot_number':robot_number(self.profile['host']) if self.robot_selected else None,
                 'connection':self.connection,'pose':self.pose,'actual':self.actual,'command':{'linear':self.drive.speed,'angular':self.drive.angular},
                 'hud':hud,'battery':(hud.get('battery') or {}).get('percent'),
