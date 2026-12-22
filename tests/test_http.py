@@ -143,3 +143,21 @@ def test_setup_requires_token_and_never_accepts_packages_from_browser(server,mon
     request(url+'/api/setup/check',{},headers)
     request(url+'/api/setup/install',{'confirmed':True},headers)
     assert attempts==[False,True]
+
+
+def test_system_check_install_routes_accept_only_a_confirmed_number(server,monkeypatch):
+    url,token,engine=server
+    headers={'X-TurtleRider-Token':token}
+    actions=[]
+    monkeypatch.setattr(engine,'inspect_robot',lambda number,install,optional:actions.append((number,install,optional)))
+    for payload in ({'number':7},{'number':True,'confirmed':True},{'number':0,'confirmed':True},
+                    {'number':7,'confirmed':True,'host':'other'},{'number':7,'confirmed':1}):
+        with pytest.raises(urllib.error.HTTPError) as error:
+            request(url+'/api/setup/robot/install',payload,headers)
+        assert error.value.code==400
+    assert not actions
+    for path in ['robot','robot/camera','robot/install']:
+        payload={'number':7}
+        if path!='robot':payload['confirmed']=True
+        assert request(url+'/api/setup/'+path,payload,headers).status==200
+    assert actions==[(7,False,False),(7,True,True),(7,True,False)]

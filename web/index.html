@@ -6,10 +6,12 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/hud.css">
+<link rel="stylesheet" href="/setup.css">
 </head>
 <body><main id="stage">
 <section id="lobby"><div class="lobby-copy"><h1>TurtleRider</h1><div class="lobby-actions">
 <section id="robot-power" class="power-card"><h2>Robot power</h2><p id="power-status" role="status">Available after SSH connects.</p><div class="power-actions"><button id="robot-reboot" class="secondary" disabled>↻ Reboot</button><button id="robot-shutdown" class="quit" disabled>⏻ Shutdown</button></div></section>
+<button type="button" id="doctor-open" class="lobby-exit hidden"><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linejoin="round"/></svg>System check <span>↗</span></button>
 <button id="exit-button" class="lobby-exit">Exit <span>↗</span></button></div></div>
 <div class="connection-card"><div class="card-heading"><div><h2>Connect</h2></div><span class="pill" id="connection-badge">Idle</span></div><div class="mode-tabs"><button class="selected" id="robot-tab">Robot</button><button id="demo-tab">Demo</button></div><div id="demo-info" class="hidden"><h2>Warehouse practice</h2><p>Drive, map a route and try the arm with simulated sensors. No robot connection is needed.</p><p><kbd>WASD</kbd> Drive <kbd>R</kbd> Stop <kbd>Esc</kbd> Menu</p></div>
 <section id="robot-setup" class="hidden" aria-live="polite">
@@ -25,7 +27,7 @@
     <a id="setup-guide" href="https://github.com/overjoy1008/TurtleRider/blob/main/docs/robot.md#pc-setup" target="_blank" rel="noopener noreferrer">Setup guide ↗</a>
   </div>
 </section>
-<label class="robot-number-label" id="number-label">Robot number<div class="robot-number-field"><span>tb3-</span><input id="robot-number" placeholder="00" inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" autocomplete="off" aria-label="Robot number"></div></label><div class="checks" id="network-checks"><div><span>Wi-Fi interface<small id="wifi-info">Checking…</small></span></div><div><span>Robot IP &amp; ping<small id="ping-info">Enter your robot number</small></span></div><div><span>SSH connection<small id="ssh-info">Idle</small></span></div></div><p id="connection-message" class="connection-message"></p><progress id="arm-prepare-progress" class="hidden" max="100" aria-label="Preparing arm controller"></progress><button id="connect-button" class="primary">Find IP &amp; connect <span>↗</span></button><button id="play-button" class="primary hidden">Drive <span>▶</span></button><button id="disconnect-button" class="disconnect hidden">Disconnect and change robot</button></div></section>
+<label class="robot-number-label" id="number-label">Robot number<div class="robot-number-field"><span>tb3-</span><input id="robot-number" placeholder="00" inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" autocomplete="off" aria-label="Robot number"></div></label><div class="checks" id="network-checks"><div><span>Wi-Fi interface<small id="wifi-info">Checking…</small></span></div><div><span>Robot IP &amp; ping<small id="ping-info">Enter your robot number</small></span></div><div><span>SSH connection<small id="ssh-info">Idle</small></span></div></div><p id="connection-message" class="connection-message"></p><progress id="arm-prepare-progress" class="hidden" max="100" aria-label="Preparing arm controller"></progress><button id="doctor-review" class="primary hidden">Review robot software <span>↗</span></button><button id="connect-button" class="primary">Find IP &amp; connect <span>↗</span></button><button id="play-button" class="primary hidden">Drive <span>▶</span></button><button id="disconnect-button" class="disconnect hidden">Disconnect and change robot</button></div></section>
 
 <section id="game" class="tr52-screen hidden" aria-label="TurtleRider driving HUD">
     <img id="camera" alt="Robot camera" class="tr52-camera hidden">
@@ -237,6 +239,36 @@
 <div id="marker-modal" class="modal hidden"><form id="marker-form" class="dialog"><h2>Save marker</h2><label>Marker name<input id="marker-name" maxlength="32" required placeholder="Name"></label><div class="field-row"><label>X (m)<input id="marker-x" type="number" step="any" required></label><label>Y (m)<input id="marker-y" type="number" step="any" required></label><label>Heading (°)<input id="marker-yaw" type="number" step="1" required></label></div><div class="dialog-actions"><button type="button" id="marker-cancel" class="secondary">Cancel</button><button class="primary" type="submit">Save marker ＋</button></div></form></div>
 <div id="pause-modal" class="modal hidden"><div class="dialog pause-dialog"><h2>Paused</h2><button id="continue-button" class="primary">Resume <span>↗</span></button><button id="save-button" class="secondary">Save map and markers</button><button id="pause-limits" class="secondary">Speed limits</button><!-- <button id="radio-install-open" class="secondary">Install radio</button><small id="radio-menu-status" class="radio-menu-status"></small> --><div class="exit-actions"><button id="quit-button" class="secondary">Save and return</button><button id="discard-button" class="quit">Return without saving</button></div></div></div>
 
+<dialog id="doctor" aria-labelledby="doctor-title">
+  <header>
+    <h2 id="doctor-title">System check</h2>
+    <button type="button" id="doctor-close" aria-label="Close system check">×</button>
+  </header>
+  <div class="doctor-tabs">
+    <button id="doctor-pc" type="button" aria-pressed="true">This PC</button>
+    <button id="doctor-robot" type="button" aria-pressed="false">Robot</button>
+  </div>
+  <div id="doctor-target" class="hidden">
+    <label for="doctor-number">Robot number</label>
+    <div><span>tb3-</span><input id="doctor-number" type="text" inputmode="numeric" maxlength="3" placeholder="00" autocomplete="off"></div>
+  </div>
+  <div id="doctor-body">
+    <div class="doctor-state" role="status"><span id="doctor-icon" aria-hidden="true"></span>
+      <div><strong id="doctor-headline"></strong><p id="doctor-description"></p></div>
+    </div>
+    <div id="doctor-groups"></div>
+    <details id="doctor-plan" class="hidden"><summary id="doctor-summary"></summary><pre id="doctor-items"></pre></details>
+    <p id="doctor-notice"></p>
+    <p id="doctor-error" role="alert"></p>
+  </div>
+  <footer>
+    <button type="button" id="doctor-scan">Check again</button>
+    <button type="button" id="doctor-files" class="hidden">Restore code</button>
+    <button type="button" id="doctor-extra" class="hidden">Install recording tools</button>
+    <button type="button" id="doctor-install" class="hidden">Install on PC</button>
+    <button type="button" id="doctor-done">Done</button>
+  </footer>
+</dialog>
 </main>
 <script>window.TURTLERIDER_TOKEN='__TOKEN__';</script>
 <script src="/geometry.js"></script>
@@ -244,4 +276,5 @@
 <script src="/hud.js"></script>
 <script src="/demo.js"></script>
 <script src="/app.js"></script>
+<script src="/setup.js"></script>
 </body></html>

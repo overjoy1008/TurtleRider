@@ -13,7 +13,7 @@ import uuid
 
 from core import Drive, Demo, marker, save_session, HARDWARE_LIMITS, validate_limits, MANUAL_PROFILES, BOLD_SCAN_TIMEOUT, ControlledStop
 from robot import SSH, Processes, interfaces
-from tools.robot_setup import RobotPrerequisiteError, check_remote
+from tools.robot_setup import RobotPrerequisiteError, check_remote, install_terminal, result_message, camera_notice
 from nav_config import configure_navigation, manual_collision_config
 from discovery import number_profile,robot_number
 # from radio import Radio
@@ -73,11 +73,89 @@ class Engine:
     def event(self,message,level='info'):
         with self.lock:self.events.append({'text':str(message),'level':level,'time':time.time()})
 
-    def check_setup(self,install=False):
+    def check_setup(self,install=False,optional=False,restore=False):
         with self.lock:
             if not self.robot_setup or self.phase not in ('lobby','error') or self.folder or (self.kind=='robot' and self.connected):
-                raise ValueError('Return to the lobby and disconnect before checking software.')
-            self.robot_setup.begin(install)
+                raise ValueError('Return to the lobby and disconnect before checking PC software.')
+            self.robot_setup.begin(install,optional,restore)
+
+    def inspect_robot(self,number,install=False,optional=False):
+        """Inspect over SSH without selecting a driver, configuring a robot or running bringup."""
+        profile=number_profile(number)
+        target=profile['host']
+        with self.lock:
+            if (not self.robot_setup or self.phase not in ('lobby','error') or self.folder or
+                    self.power['busy'] or self.arm_preparation['busy'] or self.closing.is_set() or
+                    self.robot_setup.snapshot()['status']=='installing'):
+                raise ValueError('Finish the current task and return to the lobby first.')
+            connected=self.kind=='robot' and self.connected
+            if connected and target!=self.profile['host']:
+                raise ValueError('Disconnect the current robot before checking another one.')
+            previous=self.connection.get('software') or {}
+            reuse=previous.get('host')==target and self.ssh.host==target and not self.ssh.closed.is_set()
+            key='optional' if optional else 'packages'
+            if install and (not reuse or not previous.get('install_optional' if optional else 'install')):
+                raise ValueError('Check this robot and review the missing software first.')
+            if not reuse and not connected:
+                self.ssh.close()
+                self.ssh=SSH()
+            ssh=self.ssh
+            self.connection_generation+=1
+            generation=self.connection_generation
+            self.auto_connect=False
+            self.phase='installing' if install else 'inspecting'
+            self.connection['software']=dict(host=target,status=self.phase,groups=previous.get('groups',[]) if reuse else [],
+                message='Checking the install plan…' if install else 'Checking the robot over SSH…')
+        def current():
+            return generation==self.connection_generation and not self.closing.is_set()
+        def stage(key,value):
+            with self.lock:
+                if current():
+                    self.connection['software']['message']={
+                        'wifi':'Checking Wi-Fi…','discovery':'Locating '+target+'…','address':'Checking IP…',
+                        'ping':'Checking network…','ssh':'Confirm the SSH login for '+target+'.',
+                        'verified':'Checking robot software…'}.get(key,'Checking…')
+        def worker():
+            try:
+                if not reuse and not connected:
+                    ssh.connect(target,profile['user'],'',stage)
+                arm=arm_robot_config(target) is not None
+                result=check_remote(ssh,arm)
+                if install:
+                    selected=[p for p in previous[key] if p in result[key]]
+                    allowed=result['install_optional' if optional else 'install']
+                    if allowed and selected and (not result['repository'] or previous['repository']):
+                        with self.lock:
+                            if not current():return
+                            self.connection['software']['message']='Review '+target+' in Terminal. Keep both windows open.'
+                        code=install_terminal(selected,result['repository'],ssh)
+                        with self.lock:
+                            if not current():return
+                            self.connection['software']['message']='Verifying installed files…'
+                        result=check_remote(ssh,arm)
+                        result['message']=result_message(code) or (
+                            'Verified on '+target+'.' if not result[key] else 'Checked again. Review the remaining items.')
+                with self.lock:
+                    if not current():return
+                    self.connection['software']=result
+                    if connected:
+                        self.connection['camera_notice']=camera_notice(result)
+                        if result['status']!='ready':
+                            self.connected=False
+                            self.connection['ssh']=False
+                    self.phase='lobby'
+            except Exception as exc:
+                with self.lock:
+                    if not current():return
+                    self.connection['software']=dict(host=target,status='error',groups=[],
+                        message=str(exc) if isinstance(exc,RobotPrerequisiteError) else
+                        'Check Wi-Fi, SSH login and the robot number, then try again.')
+                    if connected:
+                        self.connected=False
+                        self.connection['ssh']=False
+                    self.phase='lobby'
+                ssh.close()
+        threading.Thread(target=worker,daemon=True).start()
 
     def configure_robot(self,number):
         with self.lock:
@@ -91,7 +169,7 @@ class Engine:
             self.manipulator=Manipulator()
             self.remote_control=RemoteControl();self.rc_arm_buttons=RCArmButtons()
             self.arm_workspace=None;self.arm_preparation={'busy':False,'status':'','percent':None,'started':0.,'error':''}
-            self.connection.update(ssh=False,ping=None,address=None,discovery=None,verified=None,stage='번호로 로봇 찾기')
+            self.connection.update(software=None,camera_notice="",ssh=False,ping=None,address=None,discovery=None,verified=None,stage='번호로 로봇 찾기')
             (self.data_root/'config.json').write_text(json.dumps(profile,ensure_ascii=False,indent=2))
         old_ssh.close()
 
@@ -105,7 +183,7 @@ class Engine:
             domain=int(data.get('domain',82))
             if not 0<=domain<=232:raise ValueError('ROS 도메인은 0~232 범위입니다.')
             self.profile={k:str(data.get(k,self.profile[k])).strip() for k in ('host','user','ip')};self.profile['domain']=domain
-            self.connection.update(ssh=False,ping=None,address=None,discovery=None,verified=None,stage='번호로 로봇 찾기')
+            self.connection.update(software=None,camera_notice="",ssh=False,ping=None,address=None,discovery=None,verified=None,stage='번호로 로봇 찾기')
             self.manipulator=Manipulator()
             self.robot_selected=True;self.kind='robot';self.phase='connecting';self.connected=False;self.auto_connect=True
             self.next_connect=time.monotonic()+5.
@@ -120,16 +198,23 @@ class Engine:
                         self.connection[key]=value;self.connection['stage']={'wifi':'Wi-Fi 확인','discovery':'find_robot.sh · '+profile['host']+' 검색 중','address':'IP 확인','ping':'ping 확인','ssh':'SSH 인증','verified':'연결 완료'}[key]
                 ssh.connect(profile['host'],profile['user'],profile['ip'],stage,refresh=automatic)
                 arm_present=arm_robot_config(profile['host']) is not None
-                camera_notice=''
+                software=None
                 if self.robot_setup:
                     with self.lock:
                         if self.closing.is_set() or generation!=self.connection_generation:ssh.close();return
                         self.connection['stage']='Checking robot software…'
-                    camera_notice=check_remote(ssh,arm_present)
+                    if arm_present and self.robot_setup.snapshot().get('files'):
+                        raise RobotPrerequisiteError('Restore the missing ARM code in System check on this PC.')
+                    software=check_remote(ssh,arm_present)
                 with self.lock:
                     if self.closing.is_set() or generation!=self.connection_generation:ssh.close();return
+                    self.connection['software']=software
+                    if software and software['status']!='ready':
+                        self.auto_connect=False;self.connected=False;self.phase='error'
+                        self.connection.update(ssh=False,stage='Robot software needs attention. Open System check.')
+                        return
                     self.connected=True;self.phase='lobby';self.connection['ssh']=True;self.profile['ip']=ssh.ip
-                    self.connection['camera_notice']=camera_notice
+                    self.connection['camera_notice']=camera_notice(software) if software else ''
                     self.arm_workspace=None
                     self.arm_preparation={'busy':arm_present,'status':'팔 제어기 확인 중','percent':None,'started':time.monotonic(),'error':''}
                     self.manipulator.prepare(arm_present,False)
@@ -185,7 +270,7 @@ class Engine:
             if self.phase not in ('lobby','error'):raise ValueError('진행 중인 세션은 ESC로 먼저 종료하세요.')
             self.auto_connect=False;self.connection_generation+=1
             self.ssh.close();self.connected=False;self.phase='lobby'
-            self.connection.update(ssh=False,ping=None,address=None,stage='연결 해제됨')
+            self.connection.update(software=None,camera_notice="",ssh=False,ping=None,address=None,stage='연결 해제됨')
             self.ssh=SSH()
             # self.radio.prepare(False)
             self.manipulator.hold('연결 해제 · 자세 유지');self.manipulator.available=False
@@ -195,6 +280,7 @@ class Engine:
         with self.lock:
             if self.phase not in ('lobby','error','connecting'):raise ValueError('진행 중인 세션에서는 모드를 바꿀 수 없습니다.')
             self.auto_connect=False;self.connection_generation+=1
+            self.connection.update(software=None,camera_notice='',ssh=False)
             self.ssh.close();self.kind='demo';self.connected=True;self.phase='lobby';self.connection['stage']='데모 준비 완료'
             # self.radio.prepare(True)
             self.manipulator=Manipulator(True)
@@ -321,6 +407,8 @@ class Engine:
     def start(self,client):
         with self.lock:
             if not self.connected or self.phase not in ('lobby','error'):raise ValueError('연결 확인 후 플레이를 눌러 주세요.')
+            if self.robot_setup and self.robot_setup.snapshot()['status']=='installing':
+                raise ValueError('Wait for PC installation to finish.')
             if self.kind=='robot' and self.robot_setup:self.robot_setup.require_ready()
             if self.kind=='robot' and self.manipulator.present and (self.arm_preparation['busy'] or not self.arm_workspace):
                 raise ValueError(self.arm_preparation['error'] or '초기 화면에서 팔 제어기 준비를 마친 뒤 플레이를 눌러 주세요.')
@@ -375,7 +463,7 @@ class Engine:
         if conflicts:raise RuntimeError('새 지도를 위해 기존 맵핑·Nav2 실행을 먼저 종료하세요: '+', '.join(sorted(conflicts)))
         publishers={p.node_name for topic in ('/cmd_vel','/cmd_vel_nav') for p in self.bridge.node.get_publishers_info_by_topic(topic)}-{'turtlerider_bridge'}
         if publishers:raise RuntimeError('기존 조종 노드를 먼저 종료하세요: '+', '.join(sorted(publishers)))
-        common='source /opt/ros/jazzy/setup.bash; source ~/turtlebot3_ws/install/setup.bash; '
+        common='source /opt/ros/jazzy/setup.bash; if [ -r ~/turtlebot3_ws/install/setup.bash ]; then source ~/turtlebot3_ws/install/setup.bash; fi; '
         common+=f'export ROS_DOMAIN_ID={self.profile["domain"]} RMW_IMPLEMENTATION=rmw_fastrtps_cpp TURTLEBOT3_MODEL=waffle_pi LDS_MODEL=LDS-03; '
         calibration=apply_remote_geometry(self.ssh,self.profile['host'])
         if calibration and self.bridge.node.count_publishers('/odom'):

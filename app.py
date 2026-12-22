@@ -59,7 +59,7 @@ def make_server(engine,port=8768,recording=None,offline=False):
                     html=html.replace('</head>','<link rel="stylesheet" href="/tour.css"></head>')
                     html=html.replace('</body>','<script src="/tour.js"></script></body>')
                 return self.send(200,html.encode(),'text/html; charset=utf-8')
-            assets={'/app.js','/style.css','/geometry.js','/hud.css','/hud.js','/messages.js','/demo.js',
+            assets={'/app.js','/style.css','/setup.js','/setup.css','/geometry.js','/hud.css','/hud.js','/messages.js','/demo.js',
                     '/fonts/HudWide.woff2','/fonts/Michroma-Regular.ttf','/fonts/OFL.txt'}
             if recording:assets.update(('/tour.css','/tour.js','/tour-cover.png'))
             if path in assets:
@@ -86,7 +86,7 @@ def make_server(engine,port=8768,recording=None,offline=False):
                 if not 0<length<16000:raise ValueError('요청 크기가 올바르지 않습니다.')
                 data=json.loads(self.rfile.read(length))
                 if not secrets.compare_digest(str(self.headers.get('X-TurtleRider-Token',data.pop('token',''))),token):return self.send(403,{'error':'인증되지 않은 명령입니다.'})
-                if offline and path in ('/api/connect','/api/robot-number','/api/power','/api/camera/reconnect','/api/setup/check','/api/setup/install'):
+                if offline and (path.startswith('/api/setup/') or path in ('/api/connect','/api/robot-number','/api/power','/api/camera/reconnect')):
                     return self.send(403,{'error':'Offline rehearsal only.'})
                 if recording and path=='/api/record/start':
                     with engine.lock:
@@ -102,11 +102,22 @@ def make_server(engine,port=8768,recording=None,offline=False):
                     return self.send(200,{'ok':True})
                 if recording and recording.status=='recording' and path=='/api/navigate':
                     raise ValueError('Check the route and use the guided Home button.')
-                if path=='/api/setup/check':engine.check_setup()
-                elif path=='/api/setup/install':
+                if path=='/api/setup/check':
+                    if data:raise ValueError('No options accepted for a PC check.')
+                    engine.check_setup()
+                elif path in ('/api/setup/install','/api/setup/recording','/api/setup/files'):
                     if data!={'confirmed':True} or data['confirmed'] is not True:
                         raise ValueError('Confirm the installation from Robot setup.')
-                    engine.check_setup(install=True)
+                    if path.endswith('/files'):engine.check_setup(install=True,restore=True)
+                    elif path.endswith('/recording'):engine.check_setup(install=True,optional=True)
+                    else:engine.check_setup(install=True)
+                elif path in ('/api/setup/robot','/api/setup/robot/install','/api/setup/robot/camera'):
+                    install=path!='/api/setup/robot'
+                    if (set(data)!=({'number','confirmed'} if install else {'number'}) or
+                            type(data['number']) is not int or not 1<=data['number']<=202 or
+                            (install and data.get('confirmed') is not True)):
+                        raise ValueError('Check the robot number and confirm the selected action.')
+                    engine.inspect_robot(data['number'],install,optional=path.endswith('/camera'))
                 elif path=='/api/connect':engine.connect(data)
                 elif path=='/api/robot-number':engine.configure_robot(data['number'])
                 elif path=='/api/demo':engine.select_demo()
@@ -143,7 +154,8 @@ def make_server(engine,port=8768,recording=None,offline=False):
                 elif path=='/api/power':engine.request_power(data['action'],data.get('confirmed',False),data.get('supported',False))
                 elif path=='/api/exit':
                     with engine.lock:
-                        if engine.phase not in ('lobby','error','connecting') or engine.folder or engine.power['busy']:
+                        if (engine.phase not in ('lobby','error','connecting') or engine.folder or engine.power['busy']
+                                or (engine.robot_setup and engine.robot_setup.snapshot()['status']=='installing')):
                             raise ValueError('주행을 종료하고 초기 화면에서 Exit를 누르세요.')
                         engine.auto_connect=False
                     threading.Thread(target=engine.close,kwargs={'save':False},daemon=True).start()

@@ -12,7 +12,7 @@ TurtleBot3 Waffle Pi의 카메라 영상을 보며 주행하고, 지도를 만�
 
 Ubuntu 24.04에서 아래 두 방법 중 하나를 선택하세요. 이미 설치했다면 [업데이트 방법](docs/update.md)을 확인하세요.
 
-**Demo**는 ROS 2와 실물 로봇 없이 실행됩니다. **Robot**은 수동 주행에도 Cartographer와 Nav2가 필요합니다. [PC 준비하기](docs/robot.md#pc-setup)
+**Demo**는 ROS 2와 실물 로봇 없이 실행됩니다. 실물 주행 전에는 첫 화면 왼쪽 **System check**에서 PC와 로봇을 각각 점검하고 누락된 항목을 설치하세요. [자가진단 안내](docs/robot.md#pc-setup)
 
 ### Ubuntu 패키지(.deb)
 

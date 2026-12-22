@@ -32,7 +32,9 @@ bash run.sh --check --demo
 
 ## 설치 확인
 
-아래 명령은 PC만 점검합니다. 패키지를 설치하거나 로봇에 연결하지 않습니다.
+업데이트 후 앱 왼쪽 [System check](robot.md#pc-setup)에서 **This PC**와 **Robot**을 각각 점검하세요. 이전 버전에 이 버튼이 없다면 먼저 위 방법으로 업데이트하세요.
+
+Terminal에서 아래 명령을 사용하면 PC만 점검합니다. 패키지를 설치하거나 로봇에 연결하지 않습니다.
 
 - **Ubuntu 패키지**는 `turtlerider --check`로 실물 주행 환경을 확인하세요.
 - **Git**은 `cd ~/TurtleRider`로 이동한 뒤 `bash run.sh --check`를 실행하세요.

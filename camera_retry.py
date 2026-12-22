@@ -44,7 +44,7 @@ while True:
         result=ssh.execute('python3 -c '+shlex.quote(wait)+' '+shlex.quote(json.dumps(list(targets.values()))),9)
         if result.returncode:raise RuntimeError(result.stderr.strip() or '카메라 정상 종료 대기 실패')
     if publisher_present and not targets:return None
-    command='source /opt/ros/jazzy/setup.bash; source ~/turtlebot3_ws/install/setup.bash; '
+    command='source /opt/ros/jazzy/setup.bash; if [ -r ~/turtlebot3_ws/install/setup.bash ]; then source ~/turtlebot3_ws/install/setup.bash; fi; '
     command+=f'export ROS_DOMAIN_ID={int(domain)} RMW_IMPLEMENTATION=rmw_fastrtps_cpp; '
     command+='if [ -f ~/tb3_camera_ws/install/local_setup.bash ]; then source ~/tb3_camera_ws/install/local_setup.bash; fi; '
     command+='exec ros2 launch turtlebot3_bringup camera.launch.py'

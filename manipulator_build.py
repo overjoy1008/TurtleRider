@@ -21,9 +21,16 @@ def bundle():
     return package,version,workspace
 
 
+def cache_check(workspace):
+    base='~/'+workspace
+    return ('test -r '+base+'/install/local_setup.bash && test -r '+base+
+            '/install/turtlebot3_manipulation_hardware/lib/libturtlebot3_manipulation_hardware.so && '+
+            'cat '+base+'/ready.sha256 2>/dev/null || true')
+
+
 def cached(ssh):
     _,version,workspace=bundle()
-    check=ssh.execute('cat ~/'+workspace+'/ready.sha256 2>/dev/null || true',5)
+    check=ssh.execute(cache_check(workspace),5)
     if check.stdout.strip()!=version:raise ValueError('팔 제어기 초기 준비를 마친 뒤 플레이를 눌러 주세요.')
     return workspace
 
@@ -32,7 +39,7 @@ def ensure(ssh,progress=None):
     report=progress or (lambda *_:None)
     package,version,workspace=bundle()
     report('팔 제어기 캐시 확인 중',None)
-    check=ssh.execute('cat ~/'+workspace+'/ready.sha256 2>/dev/null || true',5)
+    check=ssh.execute(cache_check(workspace),5)
     if check.stdout.strip()==version:
         report('팔 제어기 준비 완료 · 기존 빌드 재사용',100);return workspace
     # Cached controllers do not need build tools.

@@ -170,6 +170,7 @@ $('power-confirm').onclick=()=>act(async()=>{
  catch(e){$('power-confirm').disabled=false;throw e;}
 });
 window.addEventListener('keydown',e=>{
+if($('doctor')?.open)return;
 if(e.code==='Escape'){e.preventDefault();if(modal==='power')closePower();else if(modal==='marker')closeMarker();else if(modal==='limits')closeLimits();else if(modal==='pause')act(resume);else pause();return;}
 if(e.target.closest('textarea,input:not([type=range])')||modal)return;
 if(e.code==='Tab'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();if(!e.repeat)act(()=>selectProfile(state?.manual_profile==='bold'?'safe':'bold'));return;}
@@ -192,7 +193,7 @@ function updateRobotSetup(setup){
  const {status,packages,message,install}=setup;
  const busy=status==='checking'||status==='idle'||status==='installing';
  $('setup-title').textContent=({missing:'Robot setup',installing:'Installing packages…',restart:'Restart TurtleRider'})[status]||'Checking this PC…';
- $('setup-message').textContent=message||(status==='installing'?'Confirm the request in Ubuntu. Keep this window open.':'Checking ROS 2, Cartographer, Nav2 and TurtleBot3.');
+ $('setup-message').textContent=(status==='missing'&&setup.repository?'Set up the official ROS 2 repository and install missing packages on this PC.':message)||(status==='installing'?'Confirm the request in Ubuntu. Keep this window open.':'Checking ROS 2, Cartographer, Nav2 and TurtleBot3.');
  $('setup-summary').textContent='Missing packages ('+packages.length+')';
  $('setup-packages').textContent=packages.join('\n');
  show('setup-details',!!packages.length);show('setup-install',install);
@@ -207,8 +208,13 @@ function updateLobby(){if(!state)return;const mode=selectedMode||state.kind;cons
 show('demo-info',demo);show('number-label',!demo);show('network-checks',!demo);
 $('robot-tab').classList.toggle('selected',!demo);$('demo-tab').classList.toggle('selected',demo);
 const needsSetup=!demo&&state.robot_setup&&state.robot_setup.status!=='ready';
-show('robot-setup',!!needsSetup);
-if(needsSetup){updateRobotSetup(state.robot_setup);return;}
+show('robot-setup',!!needsSetup);show('doctor-review',false);
+if(needsSetup){
+ updateRobotSetup(state.robot_setup);
+ const lock=['inspecting','installing'].includes(state.phase)||state.robot_setup.status==='installing';
+ for(const id of ['demo-tab','robot-tab','exit-button','setup-install','setup-check'])$(id).disabled=lock;
+ return;
+}
 const number=selectedNumber(), target=number?'tb3-'+String(number).padStart(2,'0'):'';
 const match=state.kind==='robot'&&number!=null&&number===state.robot_number;
 const c=state.connection,w=c.wifi,ssh=match&&state.connected&&c.ssh===true;
@@ -218,7 +224,7 @@ const ping=c.ping?.ms!=null?c.ping.ms.toFixed(1)+' ms':c.ping?.ok?'Reply':c.ping
 $('ping-info').textContent=demo?'—':!target?'Enter your robot number':match&&c.address?target+' · '+c.address+' · '+ping:
  target+(searching?' · Searching Wi-Fi…':match&&c.discovery?.status==='not_found'?' · IP not found':' · Domain '+(30+number));
 $('ssh-info').textContent=demo?'—':ssh?state.profile.user+'@'+(c.address||state.profile.ip)+' · Domain '+state.profile.domain+' · Verified':match&&typeof c.ssh==='string'?'Verifying '+target+'…':'Idle';
-const busy=['installing','returning','powering','closing'].includes(state.phase);
+const busy=['inspecting','installing','returning','powering','closing'].includes(state.phase)||state.robot_setup?.status==='installing';
 const ready=state.connected&&state.kind===mode&&!busy&&!state.session&&(demo||ssh);
 show('play-button',ready);show('connect-button',!ready);show('disconnect-button',!demo&&state.kind==='robot'&&state.connected);
 const prep=state.arm_preparation||{};const armPreparing=match&&!demo&&!!prep.busy;
@@ -234,6 +240,9 @@ if(state.auto_connect&&!state.connected&&state.phase!=='connecting')$('connectio
 if(armPreparing){$('connection-message').textContent=englishMessage(prep.status,'Preparing arm control…')+(prep.percent==null?'':' '+prep.percent+'%')+' · '+(prep.elapsed||0)+'s elapsed';$('connection-badge').textContent='Preparing arm';$('connection-badge').classList.remove('ready');}else if(match&&!demo&&prep.error)$('connection-message').textContent=englishMessage(prep.error,'Arm setup failed. Check the controller log.');
 if(ssh&&c.camera_notice&&!$('connection-message').textContent)$('connection-message').textContent=c.camera_notice;
 if(!match||demo)$('connection-message').textContent='';
+const review=!demo&&!busy&&c.software?.host===target&&c.software.status==='missing';
+show('doctor-review',review);
+if(review)show('connect-button',false);
 show('robot-power',!demo);const powerReady=!demo&&ssh&&!state.power?.busy&&['lobby','playing','error'].includes(state.phase);
 for(const id of ['robot-reboot','robot-shutdown'])$(id).disabled=!powerReady;
 $('power-status').textContent=englishMessage(state.power?.error||state.power?.status,'Checking power status…')||(powerReady?'Manage power over SSH.':'Available after SSH connects.');
@@ -305,7 +314,7 @@ function update(){
  const inGame=['starting','playing','returning','closing'].includes(state.phase)
    || (['error','powering'].includes(state.phase)&&!!state.session);
  show('lobby',!inGame);show('game',inGame);
- updateLobby(); /* updateRadio(); */ updateManipulator();
+ updateLobby();window.updateSystemCheck?.(inGame); /* updateRadio(); */ updateManipulator();
  const event=state.events.at(-1);
  if(event?.level==='error'&&event.time!==update.lastError){
    update.lastError=event.time;toast(event.text,true);

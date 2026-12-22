@@ -11,7 +11,7 @@ PYTHON = {'numpy': 'python3-numpy', 'PIL': 'python3-pil', 'yaml': 'python3-yaml'
 ROBOT = {'ssh': 'openssh-client', 'dig': 'bind9-dnsutils', 'ping': 'iputils-ping',
          'ip': 'iproute2', 'nmcli': 'network-manager', 'zenity': 'zenity'}
 DESKTOP = ('python3-gi', 'gir1.2-gtk-3.0', 'gir1.2-webkit2-4.1')
-DEB_DEPENDS = ('python3', *PYTHON.values(), *DESKTOP, *ROBOT.values(), 'ffmpeg', 'pkexec')
+DEB_DEPENDS = ('python3', *PYTHON.values(), *DESKTOP, *ROBOT.values(), 'ffmpeg', 'pkexec', 'gnome-terminal | xterm')
 
 
 def missing(options):
@@ -44,7 +44,7 @@ def apt_command(packages):
 
 
 def browser():
-    return next((cmd for cmd in ('google-chrome','google-chrome-stable','chromium') if shutil.which(cmd)),None)
+    return next((cmd for cmd in ('google-chrome','google-chrome-stable','chromium','chromium-browser') if shutil.which(cmd)),None)
 
 
 def recording_problem():

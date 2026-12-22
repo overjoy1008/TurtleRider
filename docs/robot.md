@@ -14,15 +14,30 @@
 
 ### PC setup
 
-**Robot → Drive**를 누르면 수동 주행에서도 Cartographer가 지도를 만들고 Nav2가 경로와 충돌 감시를 준비합니다. **Demo**에는 ROS 2나 Gazebo가 필요 없습니다.
+**Demo**는 ROS 2 없이 실행됩니다. 실물 **Drive**는 수동 주행에서도 Cartographer로 지도를 만들고 Nav2로 경로와 충돌 감시를 준비합니다.
 
-1. Ubuntu 24.04에서 TurtleRider를 열고 **Robot** 탭을 선택하세요. **Robot number**가 보이면 PC 준비가 끝났습니다. [기기 번호 입력](#2-robot-탭-열기)으로 넘어가세요.
-2. **Robot setup**이 보이면 **Missing packages**를 펼치세요. **Install missing packages**를 누르고 설치 목록과 Ubuntu 관리자 인증 요청을 확인하세요. 설치가 끝나면 **TurtleRider만 종료하고 다시 실행**하세요.
-3. **Install missing packages**가 보이지 않고 `Enable the ROS 2 Jazzy apt repository`가 표시되면 [ROS 2 공식 안내](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html#enable-required-repositories)의 **Enable required repositories**에 따라 Ubuntu Universe와 `ros2-apt-source`를 설정하세요. Terminal에서 `sudo apt update`를 실행한 뒤 **Check again**을 누르세요.
+첫 화면 왼쪽 **System check → This PC**를 누르세요. 진단만으로 패키지가 설치되거나 로봇이 움직이지 않습니다.
 
-![Robot setup에서 누락된 TurtleBot3 Cartographer와 Navigation2 패키지 두 개와 Install missing packages 버튼이 보이는 화면](guide/robot-setup.png)
+![TurtleRider 첫 화면 왼쪽 로고와 Exit 사이의 System check 버튼](guide/system-check.png)
 
-*수업용 Workspace에 있는 패키지도 인식합니다. 사진처럼 두 패키지만 빠져 있으면 두 개만 설치 목록에 나옵니다.*
+1. **PC ready**가 나오면 [로봇 점검](#로봇-준비)으로 넘어가세요. **Setup needed**가 보이면 주황색으로 표시한 항목을 확인하세요.
+2. **Review packages → Install on PC**를 누르세요. 자동으로 열린 Terminal에서 대상이 **This PC**인지 확인하고 `Y`와 **Enter**를 누르세요. 인증 요청이 뜨면 PC의 관리자 비밀번호를 입력하세요. 별도로 명령을 입력할 필요는 없습니다.
+3. 설치 후 다시 점검합니다. **Restart TurtleRider**가 보이면 앱만 종료하고 다시 실행하세요. **Check again**으로 결과를 다시 확인할 수도 있습니다.
+
+![수업용 Workspace를 불러오지 않은 PC에서 Mapping과 Navigation 패키지 두 개가 빠진 진단 화면](guide/check-pc.png)
+
+- **Restore code**는 누락된 검색 스크립트, ROS launch 파일과 ARM 제어기 소스를 GitHub에서 받고 SHA-256을 확인합니다. 기존 파일은 덮어쓰지 않습니다.
+- **Install recording tools**는 녹화에 필요한 Chromium 또는 FFmpeg가 빠졌을 때 표시됩니다. Chrome이 있으면 Chromium을 추가하지 않습니다.
+- 설치하려면 인터넷 연결과 설치 대상의 관리자 권한이 필요합니다. Ubuntu 24.04에서는 필요할 때 [ROS 2 공식 저장소](https://github.com/ros-infrastructure/ros-apt-source/releases/tag/1.3.0)와 Ubuntu Universe도 설정합니다. 설치를 취소하려면 확인 창에서 `N`과 **Enter**를 누르세요.
+
+<details>
+<summary>Robot 탭에서 바로 설치하기</summary>
+
+**Robot** 탭도 연결 전에 PC를 점검합니다. **Install missing packages**를 누르면 같은 설치 절차가 시작됩니다. 수업용 Workspace에서 불러온 패키지는 중복 설치하지 않습니다.
+
+![Robot setup에서 누락된 TurtleBot3 Cartographer와 Navigation2 패키지 및 Install missing packages 버튼](guide/robot-setup.png)
+
+</details>
 
 <details>
 <summary>PC에서 확인하는 항목과 Terminal 설치 방법</summary>
@@ -31,7 +46,7 @@
 - **실물 주행**은 ROS 2 Jazzy, Fast DDS, Cartographer ROS, Nav2, TurtleBot3의 `turtlebot3_lds_2d.lua`와 `waffle_pi.yaml`을 확인합니다. `/opt/ros/jazzy/setup.bash`와 PC의 `~/turtlebot3_ws/install/setup.bash`가 있으면 자동으로 불러옵니다.
 - **PC 진단**은 Ubuntu 패키지에서 `turtlerider --check`, Git에서 `cd ~/TurtleRider` 후 `bash run.sh --check`로 실행합니다. 로봇에 접속하지 않습니다. [Demo와 녹화 확인](update.md#설치-확인)
 
-수업용 Workspace가 없는 새 PC에서 직접 설치하려면 ROS 2 저장소를 등록한 뒤 아래 명령을 사용하세요. 기존 Workspace를 쓰고 있다면 **Robot** 탭에 표시되는 항목만 설치하세요.
+수업용 Workspace가 없는 새 PC에서 직접 설치하려면 ROS 2 저장소를 등록한 뒤 아래 명령을 사용하세요. 기존 Workspace를 쓰고 있다면 **System check**에 표시되는 항목만 설치하세요. 자동 설정이 안 되면 [ROS 2 저장소 등록 방법](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html#enable-required-repositories)을 확인하세요.
 
 ```bash
 sudo apt update
@@ -47,13 +62,19 @@ sudo apt install ros-jazzy-ros-base ros-jazzy-rmw-fastrtps-cpp ros-jazzy-tf2-ros
 
 ### 로봇 준비
 
-SSH 인증 후 Raspberry Pi에 설치된 주행 패키지와 설정을 확인합니다. **Robot setup · Missing**이 뜨면 표시된 항목을 로봇에서 먼저 준비하세요. PC의 설치 버튼은 Raspberry Pi의 패키지나 펌웨어를 바꾸지 않습니다.
+1. 첫 화면의 **System check → Robot**을 누르고 기기 번호를 입력하세요. 예를 들어 7번은 `7`을 입력합니다. **Check robot**을 누르면 같은 Wi-Fi에서 로봇을 찾고 [SSH 인증](#3-ip-검색과-ssh-인증) 후 Raspberry Pi를 점검합니다. PC에 ROS 2가 없어도 네트워크 도구와 SSH가 준비돼 있으면 점검할 수 있습니다.
+2. 누락 항목이 있으면 **Install on TB3-07**처럼 표시된 버튼에서 **내 로봇 번호**를 확인하세요. Terminal에서도 대상과 패키지를 확인하고 `Y`와 **Enter**를 누르세요. 인증 요청이 뜨면 **로봇 계정의 sudo 비밀번호**를 입력하세요.
+3. 설치 후 같은 로봇을 다시 점검합니다. **Robot software ready**가 나오면 **Use TB3-07**을 눌러 연결 화면에 번호를 채우세요. 실제 주행은 연결을 마친 뒤 **Drive**를 눌러야 시작됩니다.
 
-- **Waffle Pi · LDS-03**에는 기기 번호에 맞는 SSH 계정, ROS 2 Jazzy, Fast DDS, 빌드한 `~/turtlebot3_ws`, `robot_state_publisher`와 `coin_d4_driver`가 필요합니다. 기본형은 `turtlebot3_bringup`, `turtlebot3_description`, `turtlebot3_node`도 확인합니다.
-- **ARM** 기기는 호환 펌웨어와 로봇팔 설정, `ros2_control` 제어기, Xacro, DYNAMIXEL SDK가 필요합니다. 로봇팔 제어기를 새로 빌드할 때는 Pi에서 `colcon`, `cmake`, C++ 컴파일러를 확인합니다. 준비된 빌드는 재사용합니다.
-- **카메라**는 `/camera/image_raw/compressed`를 사용합니다. 자동 실행에 필요한 `camera.launch.py`, `camera_ros`, `compressed_image_transport`가 빠지면 **Camera setup**으로 표시됩니다. `~/tb3_camera_ws`가 있으면 함께 사용합니다. 카메라 준비 여부는 주행 연결을 막지 않습니다.
+![Robot 탭에서 번호 7을 입력한 상태와 오른쪽 아래 Check robot 버튼](guide/check-robot.png)
 
-같은 ROS Domain에서 주행이나 Mapping을 제어하는 다른 프로그램은 종료하세요.
+**기본형 Waffle Pi · LDS-03**은 ROS 2 Jazzy, Fast DDS, `coin_d4_driver`, `robot_state_publisher`, TurtleBot3 드라이버와 로봇 모델을 점검합니다. 기존 `~/turtlebot3_ws`가 있으면 우선 사용하고, 없는 기본형은 Ubuntu 패키지로 준비할 수 있습니다. Raspberry Pi에 Ubuntu 24.04, Python 3, SSH와 로그인 계정이 먼저 준비돼 있어야 합니다.
+
+**ARM**은 제어기 라이브러리와 빌드 도구, 로봇별 설정을 확인합니다. 정상 연결 시 준비된 ARM 제어기를 재사용하거나 앱에 포함된 소스를 전송해 빌드합니다. **Robot-specific files**가 표시되면 해당 기기의 보정 파일, 제어기 설정과 펌웨어 확인 기록을 담당자와 확인하세요. 다른 기기의 설정을 복사하지 마세요. 자가진단은 펌웨어 업로드, 보드 재시작, 모터 조작을 하지 않습니다.
+
+**Install camera tools**는 선택 사항입니다. 카메라는 `/camera/image_raw/compressed`를 사용합니다. `~/tb3_camera_ws`가 있으면 함께 확인합니다. 이미 영상이 들어오면 추가 설치 없이 주행할 수 있습니다.
+
+**Robot services are running**이 표시되면 설치가 보류됩니다. 제어기를 강제 종료하지 마세요. 주행을 마치고 팔을 안전하게 지지한 상태에서 로봇 담당자와 점검하세요. 같은 ROS Domain에서 주행이나 Mapping을 제어하는 다른 프로그램도 확인하세요.
 
 ## 2. Robot 탭 열기
 
@@ -103,6 +124,9 @@ bash run.sh
 - **RC7** 기준으로 **6**은 급정지, **5 + 방향키**는 팔 조정, **3**은 집게, **4**는 팔 On/Off입니다. 정차 상태에서 **1**로 조작 모드를 변경합니다. 사용 전 Controller의 펌웨어 버전을 확인하세요.
 
 ## 문제 해결
+
+- **Review robot software**가 보이면 버튼을 눌러 누락 항목을 확인하세요. 추가 설치를 마친 뒤 **Find IP & connect**로 다시 연결하세요.
+- **설치가 중단됐을 때**는 Terminal의 오류를 확인하세요. 인터넷과 대상 기기의 저장 공간, 관리자 권한을 확인하고 **Check again**을 누르세요. 이미 설치된 항목이 계속 누락으로 표시되면 기존 Workspace의 경로와 버전을 확인하세요.
 
 - **IP를 찾지 못할 때**는 로봇 번호, 전원과 Wi-Fi를 확인하세요. 한 번의 검색에 5초 이상 걸릴 수 있습니다. 검색 도구는 수업용 스크립트가 있으면 이를 사용하고, 없으면 [프로젝트에 포함된 스크립트](../tools/find_robot.sh)를 사용합니다. Git으로 받았다면 프로젝트 폴더에서 `bash tools/find_robot.sh tb3-07`의 `tb3-07`을 해당 기기 이름으로 바꿔 확인할 수 있습니다.
 - **SSH host key가 바뀌었다면** 연결을 중단하고 팀과 기기 정보를 다시 확인하세요.

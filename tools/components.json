@@ -1,0 +1,24 @@
+{
+  "commit": "daa9e8f5895f410db0227ae312e1904342308fea",
+  "files": {
+    "manual.launch.py": "f9ecbcb7f1778a90156c3d7238283dcb58a57c2cbe38991e90f54f3a5847f2db",
+    "tools/find_robot.sh": "42fbc107e33e6c60209c208150ec8e43c8c4d5c0e4a2aa25ca039b5b68f141e9",
+    "manipulator.launch.py": "50268834915d25f64e30fc82510f5b9799d1c8bc39a43724727f8e5786a623e9",
+    "manipulator_hardware/turtlebot3_manipulation_hardware/CHANGELOG.rst": "db13a16c76792aa57e023099c318abfad32b3d625953e361737ea00c894edfa9",
+    "manipulator_hardware/turtlebot3_manipulation_hardware/CMakeLists.txt": "7441bd71c1163343ff39b0a9b2421543059e95dafd94a1365b8185688ea9299a",
+    "manipulator_hardware/turtlebot3_manipulation_hardware/include/turtlebot3_manipulation_hardware/ArmMotion.h": "12490a9c7481660355d6eb174ac8f97f94016806e379f8c0671028fdcdd8e6a2",
+    "manipulator_hardware/turtlebot3_manipulation_hardware/include/turtlebot3_manipulation_hardware/ArmReach.h": "8817bc224fe801cecae0ba356bcbf747015ffe915ddc37af0fe6ed26a1059c04",
+    "manipulator_hardware/turtlebot3_manipulation_hardware/include/turtlebot3_manipulation_hardware/dynamixel_sdk_wrapper.hpp": "3d619654f42dece6c9affaddccc5a7d0f2d963e3b18718bf6b2aaabc0142984e",
+    "manipulator_hardware/turtlebot3_manipulation_hardware/include/turtlebot3_manipulation_hardware/opencr.hpp": "ad46d3e8f4dbf20583f72d366744a99815bd4d39f2163fcea9e16adfe8c3ebf3",
+    "manipulator_hardware/turtlebot3_manipulation_hardware/include/turtlebot3_manipulation_hardware/opencr_control_table.hpp": "720053e44fccf83bcf35708feff0306ac3c68c920d4c683e3fadf5985540f72a",
+    "manipulator_hardware/turtlebot3_manipulation_hardware/include/turtlebot3_manipulation_hardware/opencr_definitions.hpp": "989d7bd72a5721a7a6347cc9fa5df05268b1e7ec28e39cdf9cc25290523bcfea",
+    "manipulator_hardware/turtlebot3_manipulation_hardware/include/turtlebot3_manipulation_hardware/turtlebot3_manipulation_system.hpp": "acff5630ffa3b6c31bf32e3de51c198f62822c21862582f650ac91ec7315e97c",
+    "manipulator_hardware/turtlebot3_manipulation_hardware/include/turtlebot3_manipulation_hardware/visibility_control.h": "2f03fc2a57dfe0bb14be1c96421694cc902aa4758f3f006f4aca0d1649884e02",
+    "manipulator_hardware/turtlebot3_manipulation_hardware/package.xml": "b3f730fdced20e13dde142c0e39582534a57f0a8f8f8dadc55d537ebc3cc979d",
+    "manipulator_hardware/turtlebot3_manipulation_hardware/src/arm_interface.cpp": "3d463143cc50d4867f668ff474c724e2c059407caaa2e2da1bd4d539ff586726",
+    "manipulator_hardware/turtlebot3_manipulation_hardware/src/dynamixel_sdk_wrapper.cpp": "d129a345acfe49aa601fbd95e144102e64602a305f0233265e584be708496c52",
+    "manipulator_hardware/turtlebot3_manipulation_hardware/src/opencr.cpp": "71985c3a3db81e12404601869344306e7a6a40aef4feed112e83c76c8780ed50",
+    "manipulator_hardware/turtlebot3_manipulation_hardware/src/turtlebot3_manipulation_system.cpp": "5c54bba72e300ba1506ce39cf4a00b800e8b242a5201cc04b1a1c9bf56b612a9",
+    "manipulator_hardware/turtlebot3_manipulation_hardware/turtlebot3_manipulation_hardware.xml": "35ae9f8403c624a2b2b7934b400d28de53110ea6796392f28484653488e329ee"
+  }
+}

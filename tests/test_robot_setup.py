@@ -46,33 +46,36 @@ def test_no_ros_install_or_probe_for_demo_check(monkeypatch):
 def test_no_repository_and_installed_but_broken_overlay(monkeypatch):
     name='ros-jazzy-cartographer-ros'
     result=SimpleNamespace(stdout='',returncode=0)
+    monkeypatch.setattr(setup.host,'supported',lambda:True)
+    monkeypatch.setattr(setup.host,'needs_source',lambda missing,available:bool(set(missing)-available))
     monkeypatch.setattr(setup.subprocess,'run',lambda *a,**kw:result)
-    assert 'repository' in setup.installable([name])
+    assert setup.host.plan([name])['repository']
     result.stdout=name+':\n  Installed: 2.0\n  Candidate: 2.0\n'
-    assert 'workspace' in setup.installable([name])
+    group=setup.host.group('Cartographer','OK',[name],[name])
+    report=setup.report([group],setup.host.plan([name]))
+    assert not report['install'] and 'workspace' in report['message']
     result.stdout=name+':\n  Installed: (none)\n  Candidate: 2.0\n'
-    monkeypatch.setattr(Path,'is_file',lambda path:True)
-    assert setup.installable([name])==''
+    monkeypatch.setattr(setup,'terminal_command',lambda:['terminal'])
+    report=setup.report([group],setup.host.plan([name]))
+    assert report['install'] and not report['repository']
 
 
-@pytest.mark.parametrize('confirm,apt,status',[(1,0,'missing'),(0,100,'missing'),(0,0,'restart')])
-def test_install_uses_only_remaining_local_packages(monkeypatch,confirm,apt,status):
+@pytest.mark.parametrize('code,status',[(2,'missing'),(100,'missing'),(0,'restart')])
+def test_install_uses_only_remaining_local_packages(monkeypatch,code,status):
     instance=setup.RobotSetup()
     with pytest.raises(ValueError):instance.begin(install=True)
     missing=['ros-jazzy-cartographer-ros','ros-jazzy-nav2-bringup']
-    monkeypatch.setattr(setup,'missing_pc',lambda:missing.copy())
-    monkeypatch.setattr(setup,'installable',lambda packages:'')
+    monkeypatch.setattr(setup,'pc_report',lambda:dict(status='missing',packages=missing.copy(),
+        install=True,repository=False))
     calls=[]
-    monkeypatch.setattr(setup.subprocess,'call',lambda cmd:calls.append(cmd) or (confirm if len(calls)==1 else apt))
-    instance._work(False,[])
+    monkeypatch.setattr(setup,'install_terminal',lambda packages,repo:calls.append(packages) or code)
+    monkeypatch.setattr(setup.subprocess,'run',lambda args,**kw:SimpleNamespace(returncode=0))
+    instance._work(False,{})
     assert not calls and instance.snapshot()['install']
-    first=instance.snapshot()['packages']
+    first=instance.snapshot()
     missing.pop()
     instance._work(True,first)
-    assert calls[0][0]=='/usr/bin/zenity'
-    assert instance.snapshot()['status']==status
-    if confirm:assert len(calls)==1
-    else:assert calls[1]==['/usr/bin/pkexec',*dependencies.apt_command(missing)]
+    assert calls==[missing] and instance.snapshot()['status']==status
     with pytest.raises(ValueError):instance.require_ready()
 
 
@@ -100,14 +103,18 @@ def test_missing_robot_packages_do_not_start_or_repeat_ssh(monkeypatch,tmp_path)
     calls=[]
     class SSH:
         ip='192.0.2.7'
+        host='tb3-07'
         def close(self):pass
         def connect(self,*args,**kwargs):calls.append('connect')
         def execute(self,cmd,timeout):
             assert 'coin_d4_driver' in cmd and 'turtlebot3_node' in cmd
-            assert 'controller_manager' not in cmd.split('for name in ')[1].split(':')[0]
-            assert not any(word in cmd for word in ['sudo','reboot','ros2 launch','/dev/tty','colcon build'])
+            assert 'probe base' in cmd
+            assert not any(word in cmd for word in ['sudo ','reboot','ros2 launch','/dev/tty','colcon build'])
             calls.append('check')
-            return SimpleNamespace(returncode=42,stdout='Missing: coin_d4_driver\n')
+            name='ros-jazzy-coin-d4-driver'
+            output=dict(host=self.host,active=False,groups=[setup.host.group('LiDAR','',['coin_d4_driver'],[name])],
+                        plan=dict(packages=[name],repository=False,supported=True,existing=[]))
+            return SimpleNamespace(returncode=0,stdout='TURTLERIDER_REPORT '+json.dumps(output))
     monkeypatch.setattr(engine,'SSH',SSH)
     monkeypatch.setattr(engine,'interfaces',lambda:[])
     check=setup.RobotSetup()
@@ -117,7 +124,7 @@ def test_missing_robot_packages_do_not_start_or_repeat_ssh(monkeypatch,tmp_path)
         robot.configure_robot(7)
         end=time.monotonic()+2
         while robot.phase!='error' and time.monotonic()<end:time.sleep(.02)
-        assert robot.phase=='error' and 'coin_d4_driver' in robot.connection['stage']
+        assert robot.phase=='error' and 'coin_d4_driver' in str(robot.connection['software']['groups'])
         robot.connection_tick(time.monotonic()+100)
         assert not robot.auto_connect and not robot.connected and calls==['connect','check']
         assert not robot.folder
@@ -173,43 +180,60 @@ def test_unusable_turtlebot_configuration_is_caught_before_connecting(monkeypatc
 
 @pytest.mark.parametrize('arm',[False,True])
 def test_robot_software_probe_runs_offline_with_optional_camera(monkeypatch,tmp_path,arm):
-    # Exercise the actual shell probe against an isolated, synthetic ament index.
+    # Execute the read-only probe against an isolated synthetic ament index.
+    import shlex,socket
     workspace=tmp_path/'turtlebot3_ws'
     (workspace/'install').mkdir(parents=True)
     (workspace/'install/setup.bash').write_text('true')
-    (tmp_path/'setup.bash').write_text('true')
-    (tmp_path/'ros2').touch(mode=0o755)
+    (tmp_path/'setup.bash').write_text('export ROS_DISTRO=jazzy')
+    for tool in ['ros2','colcon','cmake','make','c++']:(tmp_path/tool).touch(mode=0o755)
     module=tmp_path/'ament_index_python'
     module.mkdir()
     (module/'__init__.py').touch()
     (module/'packages.py').write_text("""
 from pathlib import Path
 def get_package_share_directory(name):
-    if name in ('camera_ros','compressed_image_transport'):
-        raise LookupError(name)
-    return str(Path.home()/name)
+    folder=Path.home()/'share'/name
+    if not folder.is_dir(): raise LookupError(name)
+    return str(folder)
 """)
-    for path in ['turtlebot3_bringup/launch/robot.launch.py','turtlebot3_bringup/launch/camera.launch.py',
-                 'coin_d4_driver/launch/single_lidar_node.launch.py',
-                 'turtlebot3_manipulation_description/urdf/turtlebot3_manipulation.urdf.xacro',
+    for name in setup.host.COMMON+setup.host.BASE+setup.host.ARM+('ament_cmake','rclcpp_components'):
+        (tmp_path/'share'/name).mkdir(parents=True,exist_ok=True)
+    for paths in setup.host.BINARIES.values():
+        for path in paths:
+            tool=tmp_path/path
+            tool.parent.mkdir(parents=True,exist_ok=True)
+            tool.touch()
+    for name,files in setup.host.FILES.items():
+        for file in files:
+            path=tmp_path/'share'/name/file
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.touch()
+    for name in ['share/turtlebot3_bringup/launch/camera.launch.py',
+                 'turtlebot3_ws/src/turtlebot3_manipulation_description/urdf/turtlebot3_waffle_pi.urdf.xacro',
                  'turtlebot3_ws/src/turtlebot3_manipulation_bringup/config/hardware_controller_manager.yaml']:
-        file=tmp_path/path
+        file=tmp_path/name
         file.parent.mkdir(parents=True,exist_ok=True)
         file.touch()
+    import manipulator
+    (tmp_path/'turtlerider-manipulator').mkdir()
+    (tmp_path/'turtlerider-manipulator/installed.json').write_text(json.dumps(
+        {'verified':True,'protocol':manipulator.PROTOCOL}))
     def execute(cmd,timeout):
-        import shlex
         args=shlex.split(cmd)
-        assert args[:2]==['bash','-c']
-        assert ('joint_trajectory_controller' in args[2])==arm
-        assert ('turtlebot3_node' in args[2])!=arm
+        assert args[:2]==['bash','-c'] and 'probe '+('arm' if arm else 'base') in args[2]
+        assert not any(word in args[2] for word in ('sudo ','apt-get','ros2 launch','/dev/tty','colcon build'))
         args[2]=args[2].replace('/opt/ros/jazzy/setup.bash','"$HOME/setup.bash"')
         return subprocess.run(args,cwd=tmp_path,timeout=timeout,capture_output=True,text=True,
             env={'HOME':str(tmp_path),'PATH':str(tmp_path)+':/usr/bin:/bin','PYTHONNOUSERSITE':'1'})
-    ssh=SimpleNamespace(execute=execute)
-    assert setup.check_remote(ssh,arm)=='Camera setup: camera_ros, compressed_image_transport'
-    (tmp_path/'coin_d4_driver/launch/single_lidar_node.launch.py').unlink()
-    with pytest.raises(setup.RobotPrerequisiteError,match='coin_d4_driver'):
-        setup.check_remote(ssh,arm)
+    ssh=SimpleNamespace(execute=execute,host=socket.gethostname())
+    report=setup.check_remote(ssh,arm)
+    assert setup.camera_notice(report)=='Camera setup: camera_ros, compressed_image_transport'
+    assert report['status']=='ready',report
+    (tmp_path/'share/coin_d4_driver/launch/single_lidar_node.launch.py').unlink()
+    report=setup.check_remote(ssh,arm)
+    assert report['status']=='missing'
+    assert 'coin_d4_driver' in str(report['groups'][0]['missing'])
 
 
 def test_interrupted_ssh_probe_is_not_a_missing_package():
