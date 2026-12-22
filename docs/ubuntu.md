@@ -2,21 +2,9 @@
 
 **[TurtleRider.deb 다운로드](https://github.com/overjoy1008/TurtleRider/releases/latest/download/TurtleRider.deb)** · [설치 후 첫 주행](../README.md#demo-첫-주행) · [이미 설치했다면](../README.md#두-번째-실행부터)
 
-Ubuntu PC에 한 번만 설치하면 됩니다. 아래 사진은 Ubuntu 24.04의 영어 메뉴 기준입니다. 설치할 때는 필요한 패키지를 내려받을 인터넷 연결과 Ubuntu 관리자 인증이 필요합니다.
+## 1. 설치 파일 우클릭 → Open With…
 
-## 1. Downloads에서 설치 파일 열기
-
-**Files → Downloads**에서 `TurtleRider.deb`를 더블클릭하세요. **App Center**에 초록색 **Install** 버튼이 보이면 [3단계](#3-app-center에서-install-선택)로 이동하세요.
-
-![Files의 Downloads 폴더에서 선택한 TurtleRider.deb](ubuntu/downloads-view.png)
-
-## 2. DEBIAN과 usr 폴더가 보일 때
-
-아래처럼 `DEBIAN`과 `usr` 폴더나 `control.tar`, `data.tar` 파일이 보이면 **File Roller**가 설치 파일의 내부를 보여 주는 중입니다. **Extract…** 버튼을 누르지 말고 이 창을 닫으세요.
-
-![File Roller로 열었을 때 나타나는 DEBIAN과 usr 폴더, 왼쪽 위 Extract 버튼](ubuntu/archive-final.png)
-
-**Downloads**에서 `TurtleRider.deb`를 **우클릭 → Open With…** 하세요. 맨 위의 **Open With File Roller** 바로 아래 항목입니다.
+**Files → Downloads**에서 `TurtleRider.deb`를 우클릭하고 **Open With…** 메뉴를 선택하세요.
 
 ![TurtleRider.deb를 우클릭한 메뉴에서 두 번째 Open With 항목](ubuntu/download-right.png)
 
@@ -26,7 +14,7 @@ Ubuntu PC에 한 번만 설치하면 됩니다. 아래 사진은 Ubuntu 24.04의
 
 **App Center가 목록에 없다면** [Terminal 설치 방법](#app-center가-없을-때)으로 이동하세요. 앱 선택 메뉴는 [Ubuntu의 파일 연결 안내](https://help.ubuntu.com/stable/ubuntu-help/files-open.html.en)에서도 확인할 수 있습니다.
 
-## 3. App Center에서 Install 선택
+## 2. App Center에서 Install 선택
 
 상단의 패키지 이름이 **turtlerider**인지 확인하세요. GitHub에서 직접 받은 패키지라 **Unknown publisher**와 **Potentially unsafe** 경고가 표시될 수 있습니다. [공식 Release](https://github.com/overjoy1008/TurtleRider/releases/latest)에서 받은 파일인지 확인한 뒤 **Install**을 누르세요.
 
@@ -34,7 +22,7 @@ Ubuntu PC에 한 번만 설치하면 됩니다. 아래 사진은 Ubuntu 24.04의
 
 Ubuntu의 설치 확인 창에서 인증하고 설치가 끝날 때까지 기다리세요. 이때 필요한 비밀번호는 **이 PC의 관리자 비밀번호**입니다. 로봇의 SSH 연결은 나중에 진행합니다. Ubuntu가 Python, GTK, WebKit, FFmpeg 등 필요한 패키지를 함께 설치합니다.
 
-## 4. 첫 실행과 바탕화면 아이콘
+## 3. 첫 실행과 바탕화면 아이콘
 
 **Super** 키를 누르고 `TurtleRider`를 검색한 뒤 **Enter**를 누르세요. 아래처럼 **Demo** 탭과 **Ready**가 보이면 실행 성공입니다.
 
@@ -65,6 +53,6 @@ sudo apt install ./TurtleRider.deb
 - **패키지 목록이 오래됐을 때** — 인터넷 연결을 확인하고 `sudo apt update`를 실행한 뒤 설치 명령을 다시 시도하세요.
 - **파일을 확인하려면** — `sha256sum TurtleRider.deb` 결과를 같은 [Release](https://github.com/overjoy1008/TurtleRider/releases/latest)의 `SHA256SUMS`와 비교하세요. 출처가 다르거나 값이 일치하지 않으면 설치를 중단하세요. [Ubuntu의 로컬 패키지 검증 안내](https://documentation.ubuntu.com/security/software-integrity/archive-verification/)도 참고할 수 있습니다.
 
-설치가 끝나면 [4단계에서 앱 실행](#4-첫-실행과-바탕화면-아이콘)으로 이어집니다.
+설치가 끝나면 [3단계](#3-첫-실행과-바탕화면-아이콘)에 따라 앱을 실행하세요.
 
 [README로 돌아가기](../README.md)

@@ -10,25 +10,27 @@ TurtleBot3 Waffle Pi의 실시간 카메라 영상을 보며 주행하고, 지�
 
 ## Demo 첫 주행
 
-**처음 한 번만 설치하세요.** Ubuntu 24.04에서 `TurtleRider.deb`를 열고 **App Center → Install**을 선택합니다. 필요한 Ubuntu 패키지는 함께 설치됩니다. 설치 후 **Super** 키를 누르고 `TurtleRider`를 검색해 실행하세요. Demo는 ROS 2나 실물 로봇 없이도 사용할 수 있습니다.
+Ubuntu 24.04에서 아래 두 방법 중 하나로 한 번만 설치하세요. Demo는 ROS 2나 실물 로봇 없이 사용할 수 있습니다.
 
-> 더블클릭했더니 `DEBIAN`, `usr` 폴더가 보이나요? 창을 닫고 설치 파일을 우클릭한 뒤 **Open With… → App Center → Open**을 선택하세요. [화면별 안내와 Terminal 설치 방법](docs/ubuntu.md)
+**Ubuntu 패키지(.deb)**
 
-<details>
-<summary>Git으로 처음 설치하는 경우</summary>
+[화면별 안내와 Terminal 설치 방법](docs/ubuntu.md)
 
-`.deb`로 설치했다면 이 단계는 건너뛰세요. Git이 없으면 먼저 `sudo apt update && sudo apt install git`을 실행합니다.
+**Git으로 설치**
+
+Terminal을 여세요. Git이 없으면 먼저 `sudo apt update && sudo apt install git`을 실행하세요.
 
 ```bash
-cd ~
 git clone https://github.com/overjoy1008/TurtleRider.git
 cd TurtleRider
+sudo apt update
+sudo apt install python3-numpy python3-pil python3-yaml
 bash run.sh --demo
 ```
 
-첫 실행 시 빠진 패키지만 확인해 Ubuntu에 설치를 요청합니다. Terminal에서 실행한 경우 주행 중에는 창을 열어 두세요. Git으로 받은 폴더에서도 `python3 tools/desktop.py --install`을 한 번 실행하면 바탕화면과 앱 목록에 아이콘이 생깁니다.
+TurtleRider가 자동으로 열립니다. 주행 중에는 Terminal을 열어 두세요. 바탕화면 아이콘도 만들려면 앱을 종료한 뒤 같은 폴더에서 `python3 tools/desktop.py --install`을 한 번 실행하세요.
 
-</details>
+### Demo 조작
 
 1. **Demo → Drive**를 누르고 왼쪽 위에서 **SAFE**를 선택하세요. **Tab**으로 모드를 바꿀 수 있습니다. 일반 주행의 기본값인 **BOLD**에서는 장애물 앞에서 자동으로 멈추지 않습니다.
 2. **W / S**로 전진·후진, **A / D**로 좌우 회전, **R**로 급정지합니다. **Keyboard**를 누르면 화면에 조작 패드가 열립니다.
@@ -38,24 +40,30 @@ bash run.sh --demo
 
 ### 두 번째 실행부터
 
-**바탕화면의 TurtleRider 아이콘을 더블클릭**하세요. 아이콘이 없다면 앱 목록에서 TurtleRider를 열고 창 오른쪽 위 **Add to Desktop**을 한 번 누르세요. 매번 설치하거나 `git clone`을 반복할 필요가 없습니다.
+**.deb로 설치했다면** 바탕화면의 **TurtleRider**를 더블클릭하세요. 아이콘이 없으면 **Super** 키를 누르고 `TurtleRider`를 검색해 실행하세요. 연습은 **Demo → Drive**, 실물 연결은 **Robot** 탭을 선택하세요.
 
-앱은 **Demo** 탭에서 시작합니다. 연습은 **Drive**, 실물 연결은 **Robot** 탭을 선택하세요. 아이콘을 열기만 해서는 저장된 로봇에 연결되지 않습니다.
+**Git으로 받았다면** 새 Terminal에서 `run.sh`가 있는 폴더로 이동하세요. 홈 폴더에 받았다면 `cd ~/TurtleRider`를 실행하면 됩니다.
 
-Terminal에서 실행할 때는 **실물 로봇에 연결하려면 `--demo`를 빼세요.** Git으로 설치했다면 새 Terminal에서 먼저 `cd ~/TurtleRider`를 실행하세요. 다른 위치에 받았다면 `run.sh`가 있는 폴더로 이동합니다.
-
-| 실행 모드 | Ubuntu 패키지 설치 | Git 설치 |
-| --- | --- | --- |
-| Demo | `turtlerider --demo` | `bash run.sh --demo` |
-| Robot | `turtlerider` | `bash run.sh` |
-| Demo 녹화 | `turtlerider --demo --record` | `bash run.sh --demo --record` |
-| Robot 녹화 | `turtlerider --record` | `bash run.sh --record` |
-
-다른 명령으로 다시 실행할 때는 **Esc → Save and return → Exit**로 기존 창을 먼저 닫으세요. Terminal에서 일반 Robot 모드로 실행하면 마지막으로 선택한 로봇에 재연결을 시도합니다.
+- **Demo로 연습할 때** — `bash run.sh --demo`
+- **실물 로봇에 연결할 때** — `--demo`를 빼고 `bash run.sh`
 
 ## 로봇 연동하기
 
 실물 주행에는 [PC와 로봇의 ROS 2 Jazzy 환경](docs/robot.md)을 별도로 준비하세요. Ubuntu 패키지 자동 설치 범위에 ROS 2와 로봇의 설정은 포함되지 않습니다. PC와 로봇을 같은 Wi-Fi에 연결하고, 충전한 배터리를 사용하세요. 케이블을 분리하고 주행·회전 공간, 로봇팔 받침, Controller 중립 상태를 확인하세요.
+
+<details>
+<summary>Git으로 설치한 경우의 첫 Robot 연결</summary>
+
+Demo를 실행 중이라면 **Esc → Save and return → Exit**로 종료하세요. TurtleRider 폴더에서 아래 명령으로 연결 도구를 설치하고 Robot 모드로 실행합니다.
+
+```bash
+sudo apt install openssh-client dnsutils iputils-ping iproute2 network-manager zenity
+bash run.sh
+```
+
+다음부터는 `bash run.sh`만 실행하면 마지막에 선택한 로봇에 재연결을 시도합니다.
+
+</details>
 
 1. **Robot** 탭에서 **Robot number**에 기기 번호를 입력하고 **Find IP & connect**를 누릅니다. 예를 들어 `7`은 `tb3-07`, ROS Domain ID는 `37`입니다. 첫 연결 시 SSH fingerprint를 팀과 대조한 뒤 승인하세요.
 2. Hostname과 IP가 해당 로봇과 일치하고 **SSH connection**에 **Verified**가 표시되는지 확인합니다. **Preparing arm control…** 문구가 뜨면 완료될 때까지 기다리세요.
@@ -79,7 +87,9 @@ Terminal에서 실행할 때는 **실물 로봇에 연결하려면 `--demo`를 �
 
 ## 주행 녹화
 
-녹화에는 Chrome 또는 Chromium과 FFmpeg가 필요합니다. 앱 목록의 TurtleRider 아이콘을 우클릭해 **Record Demo** 또는 **Record Robot**을 선택하세요. Terminal에서는 [실행 표](#두-번째-실행부터)에서 `--record`가 붙은 명령을 선택하세요. 녹화 모드는 **SAFE**로 시작합니다.
+녹화에는 Chrome 또는 Chromium과 FFmpeg가 필요합니다. 앱 목록의 TurtleRider 아이콘을 우클릭해 **Record Demo** 또는 **Record Robot**을 선택하세요. 녹화 모드는 **SAFE**로 시작합니다.
+
+Git으로 받았다면 FFmpeg가 없을 때 `sudo apt install ffmpeg`로 한 번 설치하세요. Demo 녹화는 `bash run.sh --demo --record`, 실물 녹화는 `bash run.sh --record`로 실행합니다.
 
 1. **Drive**를 누르고 정차한 상태에서 **Guided recording** 또는 **Drive only**를 선택합니다. 화면 공유 창에서 **TurtleRider 탭만** 공유하세요. 오디오는 녹음하지 않습니다.
 2. **Drive only**는 안내와 자동 Marker 없이 주행 화면을 녹화합니다. 지도에서 자동 주행을 시작하려면 먼저 녹화를 끝내세요. **Guided recording**은 Home에서 40cm 이상 이동 후 정차하면 **Dock A**를 저장합니다. 복귀 경로와 회전 공간이 비어 있을 때만 **Route clear · Go Home**을 선택하세요. BOLD에서는 **Route clear · SAFE + Go Home**으로 전환합니다.
