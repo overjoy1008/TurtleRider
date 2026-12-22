@@ -1,6 +1,6 @@
 # Ubuntu 24.04에서 TurtleRider 설치하기
 
-**[TurtleRider.deb 다운로드](https://github.com/overjoy1008/TurtleRider/releases/latest/download/TurtleRider.deb)** · [설치 후 첫 주행](../README.md#demo-첫-주행) · [이미 설치했다면](../README.md#두-번째-실행부터)
+**[TurtleRider.deb 다운로드](https://github.com/overjoy1008/TurtleRider/releases/latest/download/TurtleRider.deb)** · [Demo 조작법](demo.md) · [이미 설치했다면](../README.md#두-번째-실행부터)
 
 ## 1. 설치 파일 우클릭 → Open With…
 
@@ -29,7 +29,7 @@ Ubuntu의 설치 확인 창에서 인증하고 설치가 끝날 때까지 기다
 ![TurtleRider 첫 화면. 창 오른쪽 위 Add to Desktop, 오른쪽 Demo 탭과 빨간 Drive 버튼](ubuntu/start.png)
 
 - **오른쪽 위 Add to Desktop**을 한 번 누르면 바탕화면에 바로가기가 생깁니다. 아이콘이 이미 있으면 이 버튼은 표시되지 않습니다.
-- **Demo → Drive**로 연습을 시작하세요. 주행 전에 왼쪽 위 **SAFE**를 선택하세요.
+- [**Demo → Drive**](demo.md)로 연습을 시작하세요. 주행 전에 왼쪽 위 **SAFE**를 선택하세요.
 - 실물 로봇은 [Robot 연결 준비](robot.md)를 마친 뒤 **Robot → Robot number → Find IP & connect**로 연결하세요.
 
 ![Ubuntu 바탕화면의 TurtleRider 속도계 아이콘](ubuntu/shortcut.png)

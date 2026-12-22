@@ -1,24 +1,26 @@
 # TurtleRider
 
-TurtleBot3 Waffle Pi의 실시간 카메라 영상을 보며 주행하고, 지도를 만들고, 저장한 Marker로 돌아올 수 있는 주행 HUD입니다.
+TurtleBot3 Waffle Pi의 카메라 영상을 보며 주행하고, 지도를 만들고, 저장한 Marker로 돌아오는 실시간 주행 HUD입니다.
 
-**[Ubuntu 24.04용 TurtleRider.deb 다운로드](https://github.com/overjoy1008/TurtleRider/releases/latest/download/TurtleRider.deb)** · [사진으로 보는 설치 방법](docs/ubuntu.md) · [두 번째 실행부터](#두-번째-실행부터)
+[첫 설치 및 실행](#첫-설치-및-실행) · [두 번째 실행부터](#두-번째-실행부터) · [Demo 조작법](docs/demo.md) · [로봇 연동하기](docs/robot.md) · [HUD 읽는 법](docs/hud.md) · [주행 녹화하기](#주행-녹화하기)
 
-![TB3-52 실주행 화면. 카메라 영상과 24cm/s 속도계, 지도, LiDAR, 차체 자세](docs/tb3-52-drive.jpg)
+![TB3-52 실주행 중 카메라 영상과 속도계, 지도, LiDAR, IMU가 보이는 TurtleRider HUD](docs/tb3-52-drive.jpg)
 
-*TB3-52 실주행 중 Home에서 1.6m 떨어진 지점. 사진은 BOLD 주행 화면입니다. 첫 주행은 SAFE를 선택하세요.*
+*TB3-52 실주행 · BOLD 모드에서 전진 속도 24 cm/s, 출발점까지 1.6 m. 첫 주행은 SAFE로 시작하세요.*
 
-## Demo 첫 주행
+## 첫 설치 및 실행
 
-Ubuntu 24.04에서 아래 두 방법 중 하나로 한 번만 설치하세요. Demo는 ROS 2나 실물 로봇 없이 사용할 수 있습니다.
+Ubuntu 24.04에서 아래 두 방법 중 하나를 선택하세요. **Demo**는 실물 로봇과 ROS 2 없이도 실행할 수 있습니다.
 
-**Ubuntu 패키지(.deb)**
+### Ubuntu 패키지(.deb)
 
-[화면별 안내와 Terminal 설치 방법](docs/ubuntu.md)
+**[TurtleRider.deb 다운로드](https://github.com/overjoy1008/TurtleRider/releases/latest/download/TurtleRider.deb)** · [화면별 안내와 Terminal 설치 방법](docs/ubuntu.md)
 
-**Git으로 설치**
+설치 후 **Super** 키를 누르고 `TurtleRider`를 검색해 실행하세요. 오른쪽 위 **Add to Desktop**을 누르면 바탕화면에 바로가기가 생깁니다.
 
-Terminal을 여세요. Git이 없으면 먼저 `sudo apt update && sudo apt install git`을 실행하세요.
+### Git으로 설치
+
+홈 폴더에서 Terminal을 여세요. Git이 없으면 먼저 `sudo apt update && sudo apt install git`을 실행하세요.
 
 ```bash
 git clone https://github.com/overjoy1008/TurtleRider.git
@@ -30,88 +32,86 @@ bash run.sh --demo
 
 TurtleRider가 자동으로 열립니다. 주행 중에는 Terminal을 열어 두세요. 바탕화면 아이콘도 만들려면 앱을 종료한 뒤 같은 폴더에서 `python3 tools/desktop.py --install`을 한 번 실행하세요.
 
-### Demo 조작
+설치 방법에 관계없이 첫 화면에서 **Demo → Drive**를 누르면 연습을 시작합니다. [사진으로 첫 주행 따라 하기](docs/demo.md)
 
-1. **Demo → Drive**를 누르고 왼쪽 위에서 **SAFE**를 선택하세요. **Tab**으로 모드를 바꿀 수 있습니다. 일반 주행의 기본값인 **BOLD**에서는 장애물 앞에서 자동으로 멈추지 않습니다.
-2. **W / S**로 전진·후진, **A / D**로 좌우 회전, **R**로 급정지합니다. **Keyboard**를 누르면 화면에 조작 패드가 열립니다.
-3. 정차 후 **M → Dock A 입력 → Save marker**로 위치를 저장합니다. 오른쪽 위 지도를 열고 **Home** 옆 **↗**를 누르면 출발점으로 돌아갑니다. **R**로 자동 주행을 취소할 수 있습니다.
-4. 바퀴가 멈춘 상태에서 **ARM → On**을 누르고 준비가 끝날 때까지 기다리세요. **← / →**는 회전, **↑ / ↓**는 앞뒤 조정입니다. **Grip**으로 집게를 닫고 **Open fully**로 엽니다.
-5. **Esc → Save and return**으로 지도와 Marker를 저장하고 첫 화면으로 돌아갑니다. **Exit**로 앱을 종료합니다.
+## 두 번째 실행부터
 
-### 두 번째 실행부터
+**Ubuntu 패키지로 설치했다면** 바탕화면의 **TurtleRider**를 더블클릭하세요. 아이콘이 없으면 **Super → TurtleRider**로 실행하세요. 연습할 때는 **Demo**, 실물에 연결할 때는 **Robot**을 선택하세요.
 
-**.deb로 설치했다면** 바탕화면의 **TurtleRider**를 더블클릭하세요. 아이콘이 없으면 **Super** 키를 누르고 `TurtleRider`를 검색해 실행하세요. 연습은 **Demo → Drive**, 실물 연결은 **Robot** 탭을 선택하세요.
+**Git으로 받았다면** 새 Terminal에서 아래 두 가지 중 하나만 실행하세요. 첫 줄의 `cd`는 `run.sh`가 있는 폴더로 이동하는 명령입니다. 예를 들어 Documents에 받았다면 첫 줄을 `cd ~/Documents/TurtleRider`로 바꾸세요.
 
-**Git으로 받았다면** 새 Terminal에서 `run.sh`가 있는 폴더로 이동하세요. 홈 폴더에 받았다면 `cd ~/TurtleRider`를 실행하면 됩니다.
-
-- **Demo로 연습할 때** — `bash run.sh --demo`
-- **실물 로봇에 연결할 때** — `--demo`를 빼고 `bash run.sh`
-
-## 로봇 연동하기
-
-실물 주행에는 [PC와 로봇의 ROS 2 Jazzy 환경](docs/robot.md)을 별도로 준비하세요. Ubuntu 패키지 자동 설치 범위에 ROS 2와 로봇의 설정은 포함되지 않습니다. PC와 로봇을 같은 Wi-Fi에 연결하고, 충전한 배터리를 사용하세요. 케이블을 분리하고 주행·회전 공간, 로봇팔 받침, Controller 중립 상태를 확인하세요.
-
-<details>
-<summary>Git으로 설치한 경우의 첫 Robot 연결</summary>
-
-Demo를 실행 중이라면 **Esc → Save and return → Exit**로 종료하세요. TurtleRider 폴더에서 아래 명령으로 연결 도구를 설치하고 Robot 모드로 실행합니다.
+**Demo로 연습할 때**
 
 ```bash
-sudo apt install openssh-client dnsutils iputils-ping iproute2 network-manager zenity
+cd ~/TurtleRider
+bash run.sh --demo
+```
+
+**실물 로봇에 연결할 때**는 `--demo`를 빼세요. 처음이라면 [연결 준비](docs/robot.md)를 먼저 확인하세요. 저장된 번호가 있으면 해당 로봇에 재연결을 시도합니다.
+
+```bash
+cd ~/TurtleRider
 bash run.sh
 ```
 
-다음부터는 `bash run.sh`만 실행하면 마지막에 선택한 로봇에 재연결을 시도합니다.
+## Demo 조작법
 
-</details>
+연습장에서 **WASD**로 주행하고 **R**로 멈춰 보세요. [주행부터 Marker 저장, Home 복귀, ARM 조작까지 사진으로 따라 하기 →](docs/demo.md)
 
-1. **Robot** 탭에서 **Robot number**에 기기 번호를 입력하고 **Find IP & connect**를 누릅니다. 예를 들어 `7`은 `tb3-07`, ROS Domain ID는 `37`입니다. 첫 연결 시 SSH fingerprint를 팀과 대조한 뒤 승인하세요.
-2. Hostname과 IP가 해당 로봇과 일치하고 **SSH connection**에 **Verified**가 표시되는지 확인합니다. **Preparing arm control…** 문구가 뜨면 완료될 때까지 기다리세요.
-3. 주변이 비어 있을 때 **Drive**를 누르고 이동 전 **SAFE**를 선택하세요. 다른 로봇으로 바꾸려면 첫 화면에서 **Disconnect and change robot**을 누르고 새 번호로 검색하세요. 180° Arm 보정은 TB3-52에만 적용됩니다.
+## 로봇 연동하기
 
-**급정지는 Keyboard의 R 또는 Controller의 RC 6입니다.** 로봇팔을 **Off**로 전환하기 전에 단단한 받침으로 지지하세요. 연결이 끊겨도 자동으로 Off가 되지 않습니다. 주행 종료에는 **Save and return**과 **Exit**를 사용하세요. **Reboot**와 **Shutdown**은 로봇 전원 제어 버튼입니다.
+PC와 로봇을 같은 Wi-Fi에 연결하고 **Robot** 탭에 기기 번호를 입력하세요. [기기 번호 입력부터 IP 검색, SSH 인증, 첫 주행까지 사진으로 따라 하기 →](docs/robot.md)
 
 ## HUD 읽는 법
 
-![TB3-52 왼쪽 앞 25cm 경고와 원형 LiDAR의 빨간 점](docs/tb3-52-lidar.jpg)
+원형 **LiDAR**의 빨간 점은 가까운 장애물이 있는 방향을 나타냅니다. [TB3-52 실주행 사진으로 속도계, 지도, 센서와 차체 자세 읽기 →](docs/hud.md)
 
-*왼쪽 아래 LiDAR의 빨간 점과 왼쪽 경고창의 25cm는 같은 장애물을 가리킵니다. BOLD에서도 경고는 표시되지만 자동 제동은 작동하지 않습니다.*
+## 주행 녹화하기
 
-| 표시 | 의미 |
-| --- | --- |
-| 중앙 속도계 · L / R | 직진 속도는 cm/s, 제자리 회전은 °/s로 표시합니다. **MAX**를 누르면 주행을 일시 정지하고 Speed limits를 엽니다. |
-| LiDAR | 위쪽이 정면입니다. 차체 중심에서 35cm 이내의 점은 빨간색입니다. TB3-52는 접힌 로봇팔 때문에 정후방 30cm 이내의 점을 회색으로 표시하고 경고에서 제외하므로 후진 전에 뒤를 직접 확인하세요. 수신 지연 시 마지막 점은 3초간 흐리게 남았다가 사라집니다. 충돌 감시에는 실시간 데이터만 사용합니다. |
-| CAM · SCAN · POSE | Camera FPS 또는 SIM, LiDAR와 위치 정보의 경과 시간입니다. 영상이 끊기면 5초마다 재연결을 시도합니다. **CAM**으로 직접 재시도할 수도 있습니다. |
-| ROLL · PITCH · YAW | 좌우 기울기, 앞부분의 들림·숙임, IMU 기준 방향에서 회전한 각도입니다. `—`는 현재 측정값이 없다는 뜻입니다. |
-| STOP | Keyboard로 조종 중이면 **R**, 지원되는 Controller에 제어권이 있으면 **RC 6**이 표시됩니다. |
+Chrome 또는 Chromium과 FFmpeg, 최소 1 GB의 여유 공간이 필요합니다. 실행 중인 TurtleRider를 종료하고 녹화 모드로 다시 여세요.
 
-## 주행 녹화
+- **Ubuntu 패키지**는 앱 목록에서 **TurtleRider**를 우클릭한 뒤 **Record Demo** 또는 **Record Robot**을 선택하세요.
+- **Git**은 Terminal에서 `cd ~/TurtleRider`로 이동하세요. FFmpeg가 없으면 `sudo apt install ffmpeg`를 한 번 실행하세요. Demo 녹화는 `bash run.sh --demo --record`, 실물 녹화는 `bash run.sh --record`로 시작합니다.
 
-녹화에는 Chrome 또는 Chromium과 FFmpeg가 필요합니다. 앱 목록의 TurtleRider 아이콘을 우클릭해 **Record Demo** 또는 **Record Robot**을 선택하세요. 녹화 모드는 **SAFE**로 시작합니다.
+1. 실물 녹화라면 [로봇에 연결](docs/robot.md)하고 배터리 주행, 케이블 분리, 경로와 회전 공간, Controller 중립, 로봇팔 받침을 확인한 뒤 해당 항목을 체크하세요. 준비가 끝나면 **Drive**를 누르세요.
+2. 정차한 상태에서 녹화 방식을 선택하고 화면 공유 창에서 **TurtleRider 탭만** 공유하세요. 녹화는 **SAFE**로 시작하며 소리는 녹음하지 않습니다.
+   - **Drive only**는 직접 주행하는 장면을 녹화합니다. 지도에서 자동 주행을 시작하려면 먼저 녹화를 끝내세요.
+   - **Guided recording**은 Home에서 40 cm 이상 떨어진 곳에 정차하면 **Dock A**를 저장합니다. 경로와 회전 공간이 비었을 때만 **Route clear · Go Home**을 누르세요. BOLD에서는 **Route clear · SAFE + Go Home**으로 표시됩니다. 복귀 중 **R**로 중단할 수 있습니다.
+3. **F9** 또는 **Esc → Finish recording**을 누르세요. **MP4 saved**가 뜰 때까지 앱을 열어 두세요. 다시 찍으려면 **New recording**, 종료하려면 **Esc → Save and return → Exit**를 선택하세요.
 
-Git으로 받았다면 FFmpeg가 없을 때 `sudo apt install ffmpeg`로 한 번 설치하세요. Demo 녹화는 `bash run.sh --demo --record`, 실물 녹화는 `bash run.sh --record`로 실행합니다.
+**완성된 영상**은 `recordings/<take>/TurtleRider.mp4`에 저장됩니다. 같은 폴더에 원본 WebM 클립도 남습니다. 공유 전에는 카메라 영상에 개인 정보가 담겼는지 확인하세요.
 
-1. **Drive**를 누르고 정차한 상태에서 **Guided recording** 또는 **Drive only**를 선택합니다. 화면 공유 창에서 **TurtleRider 탭만** 공유하세요. 오디오는 녹음하지 않습니다.
-2. **Drive only**는 안내와 자동 Marker 없이 주행 화면을 녹화합니다. 지도에서 자동 주행을 시작하려면 먼저 녹화를 끝내세요. **Guided recording**은 Home에서 40cm 이상 이동 후 정차하면 **Dock A**를 저장합니다. 복귀 경로와 회전 공간이 비어 있을 때만 **Route clear · Go Home**을 선택하세요. BOLD에서는 **Route clear · SAFE + Go Home**으로 전환합니다.
-3. **F9** 또는 **Esc → Finish recording**으로 종료하고 **MP4 saved**를 확인하세요. **New recording**으로 다시 녹화하거나 **Esc → Save and return**으로 주행을 마칠 수 있습니다.
+- Ubuntu 패키지의 기본 폴더는 `~/.local/share/TurtleRider/`입니다. `XDG_DATA_HOME`을 설정했다면 `$XDG_DATA_HOME/TurtleRider/`입니다.
+- Git의 기본 폴더는 `run.sh`가 있는 TurtleRider 폴더입니다.
 
-저장 위치는 Ubuntu 패키지 설치 시 `~/.local/share/TurtleRider/`, Git 설치 시 프로젝트 폴더입니다. `XDG_DATA_HOME`을 지정했다면 패키지의 저장 위치는 `$XDG_DATA_HOME/TurtleRider/`입니다.
+지도와 Marker는 같은 기본 폴더의 `sessions/<date-ID>/` 안에 `map.pgm`, `map.yaml`, `markers.json`, `session.json`으로 저장됩니다.
 
-- `sessions/<date-ID>/`에 `map.pgm`, `map.yaml`, `markers.json`, `session.json`을 저장합니다.
-- `recordings/<take>/`에 원본 WebM 클립과 최종 `TurtleRider.mp4`를 저장합니다.
+<details>
+<summary>녹화가 시작되지 않거나 MP4 저장이 중단된 경우</summary>
 
-[Robot 설정, 안전 수칙, 문제 해결과 녹화 복구](docs/robot.md)
+Controller와 키보드에서 손을 떼고 **Esc → Resume**을 누르세요. **STOP** 상태라면 정차 후 **Resume keyboard**를 선택하세요. 바퀴, LiDAR, 위치 정보가 갱신되는지 확인하세요.
 
-## Offline tests
+내보내기가 중단됐다면 원본 WebM 클립을 같은 폴더에 보관하세요. 아래 명령의 `<take>`를 실제 녹화 폴더 이름으로 바꾸세요.
+
+- Ubuntu 패키지에서 기본 경로를 사용한다면 `python3 /usr/share/turtlerider/recording.py ~/.local/share/TurtleRider/recordings/<take>`
+- Git으로 받았다면 `cd ~/TurtleRider`로 이동한 뒤 `python3 recording.py recordings/<take>`
+
+</details>
+
+---
+
+<details>
+<summary>Offline tests</summary>
 
 Git으로 받은 프로젝트에서 `python3-pytest`와 Node.js 18 이상을 준비한 뒤 로봇을 연결하지 않고 실행하세요.
 
 ```bash
+cd ~/TurtleRider
 python3 -m pytest -q tests
 node tests/test_geometry.cjs
 node tests/test_hud_delay.cjs
 ```
 
-## Credits
+</details>
 
-[Manipulator hardware 패키지](manipulator_hardware/)에는 [Apache License 2.0](manipulator_hardware/LICENSE)이 적용되는 ROBOTIS 소프트웨어의 TurtleRider 수정본이 포함됩니다. Michroma는 [SIL Open Font License](web/fonts/OFL.txt)로 배포됩니다.
+**Credits** · [Manipulator hardware 패키지](manipulator_hardware/)에는 [Apache License 2.0](manipulator_hardware/LICENSE)이 적용되는 ROBOTIS 소프트웨어의 TurtleRider 수정본이 포함됩니다. Michroma는 [SIL Open Font License](web/fonts/OFL.txt)로 배포됩니다.
