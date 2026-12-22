@@ -28,14 +28,15 @@ CAMERA_RETRY_SECONDS=5.0
 
 
 class Engine:
-    def __init__(self,demo=False,sessions_root=None,auto_connect=False):
-        self.sessions_root=Path(sessions_root) if sessions_root else ROOT/'sessions'
+    def __init__(self,demo=False,sessions_root=None,auto_connect=False,data_root=None):
+        self.data_root=Path(data_root) if data_root else ROOT
+        self.sessions_root=Path(sessions_root) if sessions_root else self.data_root/'sessions'
         self.lock=threading.RLock();self.setup_lock=threading.Lock();self.close_lock=threading.Lock();self.closing=threading.Event();self.closed=threading.Event()
         self.session_ending=threading.Event()
         self.power={'action':None,'busy':False,'status':'','error':''}
         self.kind='demo' if demo else 'robot';self.phase='lobby';self.mode='paused';self.drive=Drive()
         self.limits=dict(HARDWARE_LIMITS)
-        try:self.limits=validate_limits(json.loads((ROOT/'controls.json').read_text()))
+        try:self.limits=validate_limits(json.loads((self.data_root/'controls.json').read_text()))
         except (OSError,ValueError,TypeError):pass
         self.drive.set_limits(self.limits)
         self.manual_profile='bold';self.drive.smooth_turns=True
@@ -53,7 +54,7 @@ class Engine:
         self.robot_selected=False
         self.profile={'host':'tb3-52','user':'tb3-52','ip':'','domain':82}
         try:
-            saved=json.loads((ROOT/'config.json').read_text());self.profile.update({k:saved[k] for k in self.profile if k in saved})
+            saved=json.loads((self.data_root/'config.json').read_text());self.profile.update({k:saved[k] for k in self.profile if k in saved})
             self.robot_selected=robot_number(saved.get('host')) is not None
         except (OSError,ValueError,TypeError,AttributeError):pass
         self.auto_connect=self.auto_connect and self.robot_selected
@@ -82,7 +83,7 @@ class Engine:
             self.remote_control=RemoteControl();self.rc_arm_buttons=RCArmButtons()
             self.arm_workspace=None;self.arm_preparation={'busy':False,'status':'','percent':None,'started':0.,'error':''}
             self.connection.update(ssh=False,ping=None,address=None,discovery=None,verified=None,stage='번호로 로봇 찾기')
-            (ROOT/'config.json').write_text(json.dumps(profile,ensure_ascii=False,indent=2))
+            (self.data_root/'config.json').write_text(json.dumps(profile,ensure_ascii=False,indent=2))
         old_ssh.close()
 
     def connect(self,data,automatic=False):
@@ -116,7 +117,7 @@ class Engine:
                     self.arm_preparation={'busy':arm_present,'status':'팔 제어기 확인 중','percent':None,'started':time.monotonic(),'error':''}
                     self.manipulator.prepare(arm_present,False)
                     self.power.update(status='SSH 재연결 완료' if self.power['action']=='reboot' else '',error='')
-                    (ROOT/'config.json').write_text(json.dumps(self.profile,ensure_ascii=False,indent=2))
+                    (self.data_root/'config.json').write_text(json.dumps(self.profile,ensure_ascii=False,indent=2))
                 arm_ready=arm_installed(ssh) if arm_present else False
                 # supported=False if arm_present else firmware_install.installed(ssh)
                 with self.lock:
@@ -730,7 +731,7 @@ class Engine:
         with self.lock:
             self.stop('속도 설정 변경',True);self.drive.set_limits(limits);self.limits=limits
             if self.bridge:self.bridge.update_limits(limits)
-            (ROOT/'controls.json').write_text(json.dumps(limits,indent=2))
+            (self.data_root/'controls.json').write_text(json.dumps(limits,indent=2))
 
     def set_manual_profile(self,profile,client=None):
         if profile not in MANUAL_PROFILES:raise ValueError('안전 또는 과감 모드를 선택하세요.')
@@ -927,7 +928,7 @@ class Engine:
                     self.ssh=ssh;adopted=True;self.profile['ip']=ssh.ip
                     self.connection.update(ssh=True,address=ssh.ip,verified={'host':host,'ip':ssh.ip,'user':user})
                     self.power.update(status=host+' · '+ssh.ip+' · 팔 Off 확인 중',target_ip=ssh.ip)
-                    (ROOT/'config.json').write_text(json.dumps(self.profile,ensure_ascii=False,indent=2))
+                    (self.data_root/'config.json').write_text(json.dumps(self.profile,ensure_ascii=False,indent=2))
                 old_ssh.close()
                 def stage_power(label):
                     with self.lock:self.power['status']=label

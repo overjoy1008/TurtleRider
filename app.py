@@ -10,6 +10,7 @@ import os
 import secrets
 import signal
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -150,13 +151,18 @@ def make_server(engine,port=8768,recording=None,offline=False):
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--demo',action='store_true');parser.add_argument('--no-browser',action='store_true');parser.add_argument('--port',type=int,default=8768)
     parser.add_argument('--record',action='store_true',help='Guide a take, record this tab only after permission, and export MP4.')
+    parser.add_argument('--desktop',action='store_true',help='Open the Ubuntu app without reconnecting to a saved robot.')
     args=parser.parse_args()
     if args.record:
         try:encoder()
         except ValueError as exc:parser.exit(1,str(exc)+'\n')
-    engine=Engine(args.demo,auto_connect=not (args.demo or args.record) and (ROOT/'config.json').is_file())
+    # A .deb installs read-only resources. Git checkouts keep their existing data layout.
+    data_root=Path(os.environ.get('TURTLERIDER_DATA_DIR') or ROOT)
+    data_root.mkdir(mode=0o700,parents=True,exist_ok=True)
+    reconnect=not (args.demo or args.record or args.desktop) and (data_root/'config.json').is_file()
+    engine=Engine(args.demo,auto_connect=reconnect,data_root=data_root)
     if args.record:engine.set_manual_profile('safe')
-    recording=Recording() if args.record else None
+    recording=Recording(data_root/'recordings') if args.record else None
     try:server=make_server(engine,args.port,recording=recording,offline=args.demo and args.record)
     except OSError:
         engine.close();parser.exit(1,'Cannot open the port. Close the existing instance or pass --port with another number.\n')
@@ -164,7 +170,10 @@ def main():
     print('TurtleRider · '+url,flush=True);browser=None;profile=None
     def stop(*_):threading.Thread(target=engine.close,daemon=True).start()
     signal.signal(signal.SIGINT,stop);signal.signal(signal.SIGTERM,stop)
-    if not args.no_browser:
+    native=args.desktop or data_root != ROOT or os.environ.get('TURTLERIDER_NATIVE')=='1'
+    if native and not args.no_browser and not args.record:
+        browser=subprocess.Popen([sys.executable,str(ROOT/'tools/desktop.py'),'--window',url])
+    elif not args.no_browser:
         import shutil
         chrome=shutil.which('google-chrome') or shutil.which('chromium')
         if chrome:
@@ -172,8 +181,11 @@ def main():
             browser=subprocess.Popen([chrome,url if args.record else '--app='+url,'--start-fullscreen' if args.record else '--window-size=1440,810','--no-first-run','--no-default-browser-check',
                                       '--disable-background-networking','--user-data-dir='+profile.name],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         else:print('Open the address above in your browser. Press Ctrl+C in this terminal to exit.',flush=True)
+    window_error=False
     while not engine.closed.wait(.2):
-        if browser is not None and browser.poll() is not None and not engine.closing.is_set():stop()
+        if browser is not None and browser.poll() is not None and not engine.closing.is_set():
+            window_error=bool(browser.returncode)
+            stop()
     server.shutdown();server.server_close()
     if browser and browser.poll() is None:
         browser.terminate()
@@ -183,5 +195,6 @@ def main():
     if profile:
         try:profile.cleanup()
         except OSError:pass
+    if window_error:raise SystemExit('TurtleRider window could not start. Check the desktop session.')
 
 if __name__=='__main__':main()
