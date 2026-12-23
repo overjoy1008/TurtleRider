@@ -111,13 +111,13 @@ def make_server(engine,port=8768,recording=None,offline=False):
                     if path.endswith('/files'):engine.check_setup(install=True,restore=True)
                     elif path.endswith('/recording'):engine.check_setup(install=True,optional=True)
                     else:engine.check_setup(install=True)
-                elif path in ('/api/setup/robot','/api/setup/robot/install','/api/setup/robot/camera'):
+                elif path in ('/api/setup/robot','/api/setup/robot/install','/api/setup/robot/optional','/api/setup/robot/camera'):
                     install=path!='/api/setup/robot'
                     if (set(data)!=({'number','confirmed'} if install else {'number'}) or
                             type(data['number']) is not int or not 1<=data['number']<=202 or
                             (install and data.get('confirmed') is not True)):
                         raise ValueError('Check the robot number and confirm the selected action.')
-                    engine.inspect_robot(data['number'],install,optional=path.endswith('/camera'))
+                    engine.inspect_robot(data['number'],install,optional=path.endswith(('/optional','/camera')))
                 elif path=='/api/connect':engine.connect(data)
                 elif path=='/api/robot-number':engine.configure_robot(data['number'])
                 elif path=='/api/demo':engine.select_demo()

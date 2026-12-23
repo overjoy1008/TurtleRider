@@ -240,6 +240,7 @@ if(state.auto_connect&&!state.connected&&state.phase!=='connecting')$('connectio
 if(armPreparing){$('connection-message').textContent=englishMessage(prep.status,'Preparing arm control…')+(prep.percent==null?'':' '+prep.percent+'%')+' · '+(prep.elapsed||0)+'s elapsed';$('connection-badge').textContent='Preparing arm';$('connection-badge').classList.remove('ready');}else if(match&&!demo&&prep.error)$('connection-message').textContent=englishMessage(prep.error,'Arm setup failed. Check the controller log.');
 if(ssh&&c.camera_notice&&!$('connection-message').textContent)$('connection-message').textContent=c.camera_notice;
 if(!match||demo)$('connection-message').textContent='';
+if(match&&!demo&&state.phase==='inspecting')$('connection-message').textContent='Checking software and settings…';
 const review=!demo&&!busy&&c.software?.host===target&&c.software.status==='missing';
 show('doctor-review',review);
 if(review)show('connect-button',false);

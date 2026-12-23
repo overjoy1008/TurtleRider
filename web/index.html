@@ -253,6 +253,11 @@
     <div><span>tb3-</span><input id="doctor-number" type="text" inputmode="numeric" maxlength="3" placeholder="00" autocomplete="off"></div>
   </div>
   <div id="doctor-body">
+    <div id="doctor-recovery" class="hidden" role="alert">
+      <strong id="doctor-failure"></strong>
+      <p id="doctor-advice"></p>
+      <small id="doctor-log"></small>
+    </div>
     <div class="doctor-state" role="status"><span id="doctor-icon" aria-hidden="true"></span>
       <div><strong id="doctor-headline"></strong><p id="doctor-description"></p></div>
     </div>

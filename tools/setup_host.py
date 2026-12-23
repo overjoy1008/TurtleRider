@@ -29,6 +29,7 @@ CAMERA = ('turtlebot3_bringup','camera_ros','compressed_image_transport','rclcpp
 TOOLS = {'colcon':'python3-colcon-common-extensions','cmake':'cmake','c++':'build-essential','make':'build-essential'}
 PI_PACKAGES = {'ros-jazzy-'+p.replace('_','-') for p in COMMON+BASE+ARM+CAMERA+('ament_cmake','ros_base')}
 PI_PACKAGES.update(TOOLS.values())
+PI_PACKAGES.update(('psmisc','python3-serial'))
 FILES = {
     'coin_d4_driver':('launch/single_lidar_node.launch.py',),
     'turtlebot3_bringup':('launch/robot.launch.py','param/waffle_pi.yaml'),
@@ -185,11 +186,31 @@ def robot_report(arm,version,protocol):
                     build['missing'].append(tool)
                     build['packages'].append(package)
             groups.append(build)
+    power=group('Power controls','Administrator tools · Device access',optional=True)
+    if not shutil.which('fuser'):
+        power['missing'].append('fuser')
+        power['packages'].append('psmisc')
+    for tool in ('sudo','systemd-run','shutdown'):
+        if not shutil.which(tool):
+            power['missing'].append('Ask the robot administrator to check '+tool)
+    if arm:
+        try:
+            from serial import Serial
+        except (ImportError,OSError):
+            power['missing'].append('pyserial')
+            power['packages'].append('python3-serial')
+        try:
+            from dynamixel_sdk import PacketHandler, PortHandler
+        except (ImportError,OSError):
+            power['missing'].append('DYNAMIXEL SDK for Python')
+            power['packages'].append('ros-jazzy-dynamixel-sdk')
+    groups.append(power)
     if os.getenv('TR_CAMERA_PREFIX'):
         os.environ['AMENT_PREFIX_PATH']=os.environ['TR_CAMERA_PREFIX']
     groups.append(components('Camera','Camera driver · Compressed images',CAMERA,True))
     packages=[p for g in groups for p in g['packages']]
-    return dict(groups=groups,plan=plan(packages),active=robot_active(),host=socket.gethostname())
+    return dict(groups=groups,plan=plan(packages),active=robot_active(),host=socket.gethostname(),
+                admin=bool(shutil.which('sudo')))
 
 
 if __name__=='__main__' and sys.argv[1:2]==['probe']:

@@ -37,6 +37,9 @@ RESOURCES = {
     'ros2launch': (), 'ros2run': (),
 }
 IMPORTS = {
+    'launch': ('launch', 'LaunchDescription'),
+    'launch_ros': ('launch_ros.actions', 'Node'),
+    'nav2_common': ('nav2_common.launch', 'RewrittenYaml'),
     'rclpy': ('rclpy.node', 'Node'),
     'tf2_ros_py': ('tf2_ros', 'TransformListener'),
     'nav2_msgs': ('nav2_msgs.action', 'NavigateToPose'),
@@ -237,6 +240,15 @@ class RobotSetup:
         if self.snapshot()['status']!='ready':
             raise ValueError('Check Robot setup on this PC first.')
 
+    def refresh(self):
+        """Synchronous inventory for a startup worker. Never invokes an installer."""
+        with self.lock:
+            if self.result['status'] in ('checking','installing'):
+                return self.result.copy()
+            self.result=dict(status='checking',packages=[],message='',install=False)
+        self._work(False,{})
+        return self.snapshot()
+
     def begin(self, install=False, optional=False, restore=False):
         with self.lock:
             if self.result['status'] in ('checking','installing'):
@@ -289,8 +301,43 @@ class RobotPrerequisiteError(ValueError):
     """A missing robot-side prerequisite should not trigger repeated SSH logins."""
 
 
+def startup_advice(error,folder=None,arm=False):
+    """Use bounded log tails for hints only. Package lists always come from inventory."""
+    evidence=str(error).lower()
+    for name in ('mapping','occupancy','bringup-robot','navigation','manual_collision'):
+        if folder:
+            try:
+                with (folder/(name+'.log')).open('rb') as log:
+                    log.seek(max(0,os.fstat(log.fileno()).st_size-8192))
+                    evidence+='\n'+log.read().decode(errors='replace').lower()
+            except OSError:
+                pass
+    if 'no space left' in evidence:
+        return 'Check free space on this PC and the robot before trying again.'
+    if any(s in evidence for s in ('기존 팔 bringup','기존 조종 노드','기존 맵핑','already in use')):
+        return 'Another controller, mapping or navigation process is running. Check its owner before retrying.'
+    if any(s in evidence for s in ('no module named','package not found','packagenotfounderror',
+                                   'no executable found','cannot open shared object','not found in the libexec')):
+        return 'A library or executable could not load. Check both tabs. If installed, check the active ROS workspace.'
+    if '펌웨어' in evidence or 'firmware' in evidence:
+        return 'Check the ARM firmware record and calibration for this robot. No firmware was changed.'
+    if 'permission denied' in evidence or 'permissionerror' in evidence:
+        return 'Check file permissions and the robot account’s access to the device.'
+    if 'ssh' in evidence or isinstance(error,ConnectionError):
+        return 'Check Wi-Fi and SSH. Check the robot again before retrying. An interrupted build may have finished.'
+    if arm:
+        return 'Check the ARM build tools, available storage and robot configuration before reconnecting.'
+    if '팔 제어' in evidence or '로봇팔' in evidence:
+        return 'Check the ARM controller and its configuration. Allow bringup to finish before retrying.'
+    if any(s in evidence for s in ('lidar','tf','지도','scan','cartographer')):
+        return 'Check LiDAR, /scan, /odom, TF and the ROS domain. Allow bringup to finish before retrying.'
+    if '충돌 감시' in evidence or 'nav2' in evidence:
+        return 'Check the Nav2 and collision monitor logs before retrying.'
+    return 'Review both checks and the startup log before reconnecting. Drive will not restart automatically.'
+
+
 def camera_notice(software):
-    missing=[item for g in software['groups'] if g['optional'] for item in g['missing']]
+    missing=[item for g in software['groups'] if g['title']=='Camera' for item in g['missing']]
     return 'Camera setup: '+', '.join(missing) if missing else ''
 
 
@@ -326,6 +373,9 @@ fi
         if data['host']!=ssh.host or not set(data['plan']['packages'])<=host.PI_PACKAGES:
             raise ValueError
         state=report(data['groups'],data['plan'],data['active'])
+        if not data.get('admin',True) and (state['packages'] or state['optional']):
+            state.update(install=False,install_optional=False,
+                         message='Ask the robot administrator to set up sudo before installing packages.')
         state['host']=ssh.host
         return state
     except (KeyError,TypeError,ValueError,StopIteration):

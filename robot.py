@@ -106,7 +106,9 @@ class SSH:
         on_stage('verified',{'host':self.host,'ip':self.ip,'user':self.user})
 
     def execute(self, command, timeout=10, **kwargs):
+        # Never fall back to an unverified connection if a master goes away.
         return run(['ssh','-S',str(self.socket),'-o','BatchMode=yes','-o','ConnectTimeout=3',
+                    '-o','ControlMaster=no','-o','ProxyCommand=/bin/false','-o','StrictHostKeyChecking=yes',
                     f'{self.user}@{self.ip}',command],timeout,**kwargs)
 
     def current_address(self):

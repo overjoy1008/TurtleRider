@@ -52,7 +52,7 @@ if arm=='1':
 flag='-r' if action=='reboot' else '-h'
 schedule=['/usr/bin/systemd-run','--quiet','--unit=turtlerider-power-'+uuid.uuid4().hex[:12],
           '--on-active=3s','--timer-property=AccuracySec=1s','/usr/sbin/shutdown',flag,'now']
-command=['sudo']+(['-S','-p',''] if password else ['-n'])+schedule
+command=['sudo','-k']+(['-S','-p',''] if password else ['-n'])+schedule
 print('+ sudo systemd-run --on-active=3s /usr/sbin/shutdown '+flag+' now',flush=True)
 result=subprocess.run(command,input=password+'\n' if password else None,capture_output=True,text=True,timeout=10)
 print(result.stdout+result.stderr,flush=True)
@@ -68,6 +68,7 @@ def _prepare(ssh,host,arm,domain,path,on_stage,for_firmware=False,preserve_suppo
     if preserve_supported_hold:code+=' --firmware-hold-preparation'
     elif for_firmware:code+=' --firmware-preparation'
     process=subprocess.Popen(['ssh','-S',str(ssh.socket),'-o','BatchMode=yes',
+        '-o','ControlMaster=no','-o','ProxyCommand=/bin/false','-o','StrictHostKeyChecking=yes',
         ssh.user+'@'+ssh.ip,'bash -lc '+shlex.quote(code)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     lines=queue.Queue();output=[]
     def reader():
@@ -91,6 +92,41 @@ def _prepare(ssh,host,arm,domain,path,on_stage,for_firmware=False,preserve_suppo
         worker.join(timeout=1)
 
 
+def _prompt_admin(host):
+    """The password travels only through private pipes, never HTTP or argv."""
+    answer=subprocess.run(['/usr/bin/zenity','--password','--title=TurtleRider · '+host+' · Robot sudo password'],
+                          capture_output=True,text=True,timeout=120)
+    if answer.returncode or not answer.stdout.rstrip('\r\n'):
+        raise RuntimeError('Robot administrator authentication canceled. Power unchanged.')
+    return answer.stdout.rstrip('\r\n')
+
+
+def authorize(ssh,host):
+    """Verify sudo before any arm preparation. Never schedule power here."""
+    if ssh.host!=host or not ssh.ip:
+        raise RuntimeError('Verify the robot identity before requesting power.')
+    # No timestamp reuse across SSH sessions. The final action checks sudo again.
+    def check(password):
+        mode="-S -k -p ''" if password else '-n -k'
+        data=password+'\n' if password else ''
+        for test in ('/usr/bin/true','-l -- /usr/bin/systemd-run --version'):
+            command='test "$(hostname)" = '+shlex.quote(host)+' || exit 42; '+\
+                    'test -x /usr/bin/systemd-run && test -x /usr/sbin/shutdown && command -v fuser >/dev/null || exit 43; '+\
+                    'LC_ALL=C sudo '+mode+' '+test
+            response=ssh.execute(command,15,input=data)
+            if response.returncode in (42,255):
+                raise RuntimeError('Robot identity or SSH connection changed. No power action was sent.')
+            if response.returncode==43:
+                raise RuntimeError('Robot power tools missing. Open System check and check the robot.')
+            if response.returncode:return False
+        return True
+    if check(''):return ''
+    password=_prompt_admin(host)
+    if not check(password):
+        raise RuntimeError('Robot sudo authentication failed. Check the robot password and sudo permissions. Power unchanged.')
+    return password
+
+
 def request(ssh,host,action,arm,domain=82,before_power=None,on_stage=None):
     if action=='poweroff':action='shutdown'
     if action not in ('reboot','shutdown'):raise ValueError('지원하지 않는 전원 명령입니다.')
@@ -101,12 +137,21 @@ def request(ssh,host,action,arm,domain=82,before_power=None,on_stage=None):
         log.write(f'TurtleRider · {host} · {ssh.ip} · {action}\n로봇 SSH에서 실행한 명령과 결과입니다.\n'.encode())
         log.flush()
     # A visible terminal is required before sending any power command.
-    opened=subprocess.run(['gnome-terminal','--title=TurtleRider · 로봇 전원','--','tail','-n','+1','-f',str(path)],
-                          capture_output=True,text=True,timeout=8)
-    if opened.returncode:raise RuntimeError('전원 작업 터미널을 열지 못했습니다. 전원 명령을 보내지 않았습니다.')
-    password_file=ROOT/'.ssh-password'
-    password=password_file.read_text().rstrip('\r\n') if host=='tb3-52' and password_file.is_file() else ''
+    tail=['/usr/bin/tail','-n','+1','-f',str(path)]
+    if Path('/usr/bin/gnome-terminal').is_file():
+        opened=subprocess.run(['/usr/bin/gnome-terminal','--title=TurtleRider · Robot power','--',*tail],
+                              capture_output=True,text=True,timeout=8)
+        failed=opened.returncode!=0
+    else:
+        terminal=subprocess.Popen(['/usr/bin/xterm','-T','TurtleRider · Robot power','-e',*tail])
+        time.sleep(.3)
+        failed=terminal.poll() is not None
+    if failed:raise RuntimeError('Cannot open the power log in Terminal. Power unchanged.')
     try:
+        if on_stage:on_stage('Verifying sudo on '+host+' before power preparation…')
+        with path.open('a') as log:log.write('+ Verify robot sudo and power tools before arm preparation\n')
+        password=authorize(ssh,host)
+        with path.open('a') as log:log.write('Robot sudo verified. Starting safety checks.\n')
         _prepare(ssh,host,arm,domain,path,on_stage)
         if before_power:before_power()
         if on_stage:on_stage('5/5 · 최종 팔 Off 확인 · Ubuntu '+action)

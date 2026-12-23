@@ -13,7 +13,7 @@ import uuid
 
 from core import Drive, Demo, marker, save_session, HARDWARE_LIMITS, validate_limits, MANUAL_PROFILES, BOLD_SCAN_TIMEOUT, ControlledStop
 from robot import SSH, Processes, interfaces
-from tools.robot_setup import RobotPrerequisiteError, check_remote, install_terminal, result_message, camera_notice
+from tools.robot_setup import RobotPrerequisiteError, check_remote, install_terminal, result_message, camera_notice, startup_advice
 from nav_config import configure_navigation, manual_collision_config
 from discovery import number_profile,robot_number
 # from radio import Radio
@@ -31,6 +31,7 @@ CAMERA_RETRY_SECONDS=5.0
 class Engine:
     def __init__(self,demo=False,sessions_root=None,auto_connect=False,data_root=None,robot_setup=None):
         self.robot_setup=robot_setup
+        self.startup_failure=None
         self.data_root=Path(data_root) if data_root else ROOT
         self.sessions_root=Path(sessions_root) if sessions_root else self.data_root/'sessions'
         self.lock=threading.RLock();self.setup_lock=threading.Lock();self.close_lock=threading.Lock();self.closing=threading.Event();self.closed=threading.Event()
@@ -92,7 +93,8 @@ class Engine:
             if connected and target!=self.profile['host']:
                 raise ValueError('Disconnect the current robot before checking another one.')
             previous=self.connection.get('software') or {}
-            reuse=previous.get('host')==target and self.ssh.host==target and not self.ssh.closed.is_set()
+            reuse=(previous.get('host')==target and previous.get('status')!='error' and
+                   self.ssh.host==target and not self.ssh.closed.is_set())
             key='optional' if optional else 'packages'
             if install and (not reuse or not previous.get('install_optional' if optional else 'install')):
                 raise ValueError('Check this robot and review the missing software first.')
@@ -162,6 +164,7 @@ class Engine:
             if self.phase not in ('lobby','error','connecting'):raise ValueError('현재 세션을 먼저 종료하세요.')
             if self.robot_setup:self.robot_setup.require_ready()
             profile=number_profile(number,self.profile)
+            self.startup_failure=None
             old_ssh=self.ssh;self.ssh=SSH();self.connection_generation+=1
             self.profile=profile;self.robot_selected=True;self.kind='robot';self.connected=False;self.phase='lobby';self.auto_connect=True;self.next_connect=0.
             self.power={'action':None,'busy':False,'status':'','error':''}
@@ -183,6 +186,7 @@ class Engine:
             domain=int(data.get('domain',82))
             if not 0<=domain<=232:raise ValueError('ROS 도메인은 0~232 범위입니다.')
             self.profile={k:str(data.get(k,self.profile[k])).strip() for k in ('host','user','ip')};self.profile['domain']=domain
+            self.startup_failure=None
             self.connection.update(software=None,camera_notice="",ssh=False,ping=None,address=None,discovery=None,verified=None,stage='번호로 로봇 찾기')
             self.manipulator=Manipulator()
             self.robot_selected=True;self.kind='robot';self.phase='connecting';self.connected=False;self.auto_connect=True
@@ -190,6 +194,7 @@ class Engine:
             self.connection_generation+=1;generation=self.connection_generation
             self.connection_attempts+=1;old_ssh=self.ssh;ssh=SSH();self.ssh=ssh;profile=dict(self.profile)
         def worker():
+            verified=arm_present=False
             try:
                 old_ssh.close()
                 def stage(key,value):
@@ -197,6 +202,7 @@ class Engine:
                         if generation!=self.connection_generation:return
                         self.connection[key]=value;self.connection['stage']={'wifi':'Wi-Fi 확인','discovery':'find_robot.sh · '+profile['host']+' 검색 중','address':'IP 확인','ping':'ping 확인','ssh':'SSH 인증','verified':'연결 완료'}[key]
                 ssh.connect(profile['host'],profile['user'],profile['ip'],stage,refresh=automatic)
+                verified=True
                 arm_present=arm_robot_config(profile['host']) is not None
                 software=None
                 if self.robot_setup:
@@ -212,6 +218,7 @@ class Engine:
                     if software and software['status']!='ready':
                         self.auto_connect=False;self.connected=False;self.phase='error'
                         self.connection.update(ssh=False,stage='Robot software needs attention. Open System check.')
+                        self._failure_notice('Robot setup required','Review the robot checks before reconnecting.',True)
                         return
                     self.connected=True;self.phase='lobby';self.connection['ssh']=True;self.profile['ip']=ssh.ip
                     self.connection['camera_notice']=camera_notice(software) if software else ''
@@ -238,6 +245,9 @@ class Engine:
                             if generation==self.connection_generation and not self.closing.is_set():
                                 self.arm_workspace=workspace;self.arm_preparation.update(busy=False,error='')
                     except Exception as exc:
+                        if self.robot_setup:
+                            self._diagnose_startup(exc,generation,arm=True)
+                            return
                         with self.lock:
                             if generation==self.connection_generation and not self.closing.is_set():
                                 self.arm_preparation.update(busy=False,status='팔 제어 준비 중단',error=str(exc))
@@ -247,7 +257,13 @@ class Engine:
                 ssh.close()
                 with self.lock:
                     if self.closing.is_set() or generation!=self.connection_generation:return
-                    if isinstance(exc,RobotPrerequisiteError):self.auto_connect=False
+                    if self.robot_setup and verified:
+                        self.auto_connect=False
+                        local=bool(arm_present and self.robot_setup.snapshot().get('files'))
+                        hint=str(exc) if isinstance(exc,RobotPrerequisiteError) else 'Check Wi-Fi and SSH. Select Check again to reconnect.'
+                        if not local:
+                            self.connection['software']=dict(host=profile['host'],status='error',groups=[],message=hint)
+                        self._failure_notice('Robot check interrupted',hint,not local)
                     self.phase='error';self.connected=False;self.connection['ssh']=False;self.connection['stage']=str(exc)
                     self.arm_workspace=None;self.arm_preparation.update(busy=False,status='',error='')
                     self.next_connect=max(self.next_connect,time.monotonic())
@@ -269,6 +285,7 @@ class Engine:
         with self.lock:
             if self.phase not in ('lobby','error'):raise ValueError('진행 중인 세션은 ESC로 먼저 종료하세요.')
             self.auto_connect=False;self.connection_generation+=1
+            self.startup_failure=None
             self.ssh.close();self.connected=False;self.phase='lobby'
             self.connection.update(software=None,camera_notice="",ssh=False,ping=None,address=None,stage='연결 해제됨')
             self.ssh=SSH()
@@ -280,6 +297,7 @@ class Engine:
         with self.lock:
             if self.phase not in ('lobby','error','connecting'):raise ValueError('진행 중인 세션에서는 모드를 바꿀 수 없습니다.')
             self.auto_connect=False;self.connection_generation+=1
+            self.startup_failure=None
             self.connection.update(software=None,camera_notice='',ssh=False)
             self.ssh.close();self.kind='demo';self.connected=True;self.phase='lobby';self.connection['stage']='데모 준비 완료'
             # self.radio.prepare(True)
@@ -404,6 +422,47 @@ class Engine:
                     # self.event(str(exc),'error')
         # threading.Thread(target=worker,daemon=True).start()
 
+    def _failure_notice(self,title,advice,robot,folder=None):
+        self.startup_failure=dict(id=uuid.uuid4().hex,title=title,advice=advice,robot=robot,
+                                  host=self.profile['host'],log=str(folder) if folder else '')
+
+    def _diagnose_startup(self,exc,generation,arm=False):
+        """Release failed drafts and recheck software without replaying Drive or ARM commands."""
+        def current():
+            return generation==self.connection_generation and not self.closing.is_set() and not self.session_ending.is_set()
+        with self.lock:
+            if not current():return
+            ssh=self.ssh;host=self.profile['host'];folder=self.folder
+            if folder:
+                try:
+                    destination=self.sessions_root/'failed'/folder.name
+                    destination.parent.mkdir(exist_ok=True)
+                    if not destination.exists():folder=folder.rename(destination)
+                    (folder/'startup.log').write_text(type(exc).__name__+': '+str(exc)[:4096]+'\n')
+                except OSError:
+                    pass  # Keep the original draft if the filesystem is full or read-only.
+            self.folder=None;self.pilot=None;self.started=0.;self.mode='paused'
+            self.pose=None;self.grid=None;self.png=b'';self.jpeg=b'';self.map_history={}
+            self.auto_connect=False;self.connected=False;self.phase='inspecting'
+            self.arm_workspace=None;self.arm_preparation.update(busy=False,status='',error='')
+            self.manipulator.available=False
+            self.connection.update(ssh=False,stage='Checking both systems after startup failed…',
+                                   software=dict(host=host,status='inspecting',groups=[]))
+        advice=startup_advice(exc,folder,arm)
+        pc=self.robot_setup.refresh()
+        try:
+            software=check_remote(ssh,arm_robot_config(host) is not None)
+        except Exception:
+            software=dict(host=host,status='error',groups=[],
+                          message='Check Wi-Fi and SSH, then select Check again to reconnect for diagnostics.')
+        with self.lock:
+            if not current():return
+            prefer_pc=pc['status']!='ready' or (arm and pc.get('files'))
+            title='ARM preparation stopped' if arm else 'Drive could not start'
+            self._failure_notice(title,advice,not prefer_pc,folder)
+            self.connection.update(software=software,stage=title+'. Open System check.')
+            self.phase='error'
+
     def start(self,client):
         with self.lock:
             if not self.connected or self.phase not in ('lobby','error'):raise ValueError('연결 확인 후 플레이를 눌러 주세요.')
@@ -412,14 +471,22 @@ class Engine:
             if self.kind=='robot' and self.robot_setup:self.robot_setup.require_ready()
             if self.kind=='robot' and self.manipulator.present and (self.arm_preparation['busy'] or not self.arm_workspace):
                 raise ValueError(self.arm_preparation['error'] or '초기 화면에서 팔 제어기 준비를 마친 뒤 플레이를 눌러 주세요.')
+            generation=self.connection_generation
+            self.startup_failure=None
+            sid=datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:6]
+            folder=self.sessions_root/'.active'/sid
+            try:folder.mkdir(parents=True)
+            except OSError:
+                if self.kind!='robot' or not self.robot_setup:raise
+                self._failure_notice('Cannot create a session','Check free space and write permissions for '+str(self.sessions_root)+'.',False)
+                return
             self.pilot=client;self.phase='starting';self.mode='paused';self.drive=Drive();self.grid=None;self.png=b'';self.jpeg=b''
             self.battery=None;self.camera_fps=0.
             self.drive.set_limits(self.limits);self.drive.smooth_turns=self.manual_profile=='bold';self.retry_target=None;self.retry_attempt=0;self.goal_in_flight=False
             self.takeover_pending=None;self.rc_keyboard_pending=None;self.remote_control.keyboard_keys=frozenset()
             self.manual_cancel_pending=False
             self.pose=None;self.markers=[];self.home=None;self.path=[];self.revision=0;self.map_history={};self.navigation={'active':False,'status':'대기','target':None,'distance':None}
-            self.started=time.time();sid=datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:6]
-            self.folder=self.sessions_root/'.active'/sid;self.folder.mkdir(parents=True)
+            self.started=time.time();self.folder=folder
         def worker():
             with self.setup_lock:
                 if self.closing.is_set() or self.session_ending.is_set():return
@@ -433,6 +500,9 @@ class Engine:
                 except Exception as exc:
                     if not self.session_ending.is_set():self.event(str(exc),'error')
                     self.cleanup_resources()
+                    if self.kind=='robot' and self.robot_setup:
+                        self._diagnose_startup(exc,generation)
+                        return
                     with self.lock:
                         if not self.closing.is_set() and not self.session_ending.is_set():self.phase='error';self.mode='paused'
         threading.Thread(target=worker,daemon=True).start()
@@ -924,6 +994,7 @@ class Engine:
             arm_profile=arm_robot_config(self.profile['host']) if self.kind=='robot' and self.robot_selected else None
             return copy.deepcopy({'kind':self.kind,'phase':self.phase,'mode':self.mode,'connected':self.connected,'profile':self.profile,
                 'robot_setup':self.robot_setup.snapshot() if self.robot_setup else None,
+                'startup_failure':self.startup_failure,
                 'robot_number':robot_number(self.profile['host']) if self.robot_selected else None,
                 'connection':self.connection,'pose':self.pose,'actual':self.actual,'command':{'linear':self.drive.speed,'angular':self.drive.angular},
                 'hud':hud,'battery':(hud.get('battery') or {}).get('percent'),

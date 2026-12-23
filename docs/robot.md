@@ -72,7 +72,7 @@ sudo apt install ros-jazzy-ros-base ros-jazzy-rmw-fastrtps-cpp ros-jazzy-tf2-ros
 
 **ARM**은 제어기 라이브러리와 빌드 도구, 로봇별 설정을 확인합니다. 정상 연결 시 준비된 ARM 제어기를 재사용하거나 앱에 포함된 소스를 전송해 빌드합니다. **Robot-specific files**가 표시되면 해당 기기의 보정 파일, 제어기 설정과 펌웨어 확인 기록을 담당자와 확인하세요. 다른 기기의 설정을 복사하지 마세요. 자가진단은 펌웨어 업로드, 보드 재시작, 모터 조작을 하지 않습니다.
 
-**Install camera tools**는 선택 사항입니다. 카메라는 `/camera/image_raw/compressed`를 사용합니다. `~/tb3_camera_ws`가 있으면 함께 확인합니다. 이미 영상이 들어오면 추가 설치 없이 주행할 수 있습니다.
+**Install optional tools**에서 Camera와 Power controls에 필요한 추가 패키지를 확인할 수 있습니다. Camera는 `/camera/image_raw/compressed`를 사용하며 `~/tb3_camera_ws`가 있으면 함께 확인합니다. Power controls는 `sudo`, `systemd-run`, `shutdown`, `fuser`와 ARM용 Python 라이브러리를 점검합니다. 실제 전원 제어 권한은 요청할 때 확인합니다.
 
 **Robot services are running**이 표시되면 설치가 보류됩니다. 제어기를 강제 종료하지 마세요. 주행을 마치고 팔을 안전하게 지지한 상태에서 로봇 담당자와 점검하세요. 같은 ROS Domain에서 주행이나 Mapping을 제어하는 다른 프로그램도 확인하세요.
 
@@ -125,6 +125,10 @@ bash run.sh
 
 ## 문제 해결
 
+- **Drive could not start**가 뜨면 열린 **System check**에서 **This PC**와 **Robot**을 확인하세요. 패키지가 빠진 쪽에서 **Install on PC** 또는 **Install on TB3-번호**를 누르고 Terminal에서 목록과 대상을 확인하세요. 누락된 프로젝트 파일은 **Restore code**로 복구하세요. 완료 후 **Find IP & connect → Drive**로 다시 시작하세요. 주행은 자동으로 재개되지 않습니다.
+- **양쪽이 Ready**라면 상단의 원인 안내와 **Logs**에 표시된 폴더의 `startup.log`를 확인하세요. 지도 생성 중 멈췄다면 `mapping.log`, LiDAR와 TF를 확인하세요. 실행 중인 다른 제어기가 있다면 담당자와 먼저 확인하세요.
+- **ARM 준비 중 SSH 연결이 끊겼다면** 같은 번호로 **Robot → Check again**을 누르세요. **Matching controller build found**가 보이면 재연결 시 기존 빌드를 사용합니다.
+- **Reboot 또는 Shutdown 인증**은 SSH 로그인과 별개입니다. **Robot sudo password** 창에는 표시된 로봇 계정의 관리자 비밀번호를 입력하세요. 인증을 취소하거나 권한 확인에 실패하면 팔의 전원 준비 절차와 전원 명령을 진행하지 않습니다. 로봇 계정에 권한이 없다면 담당자에게 문의하세요.
 - **Review robot software**가 보이면 버튼을 눌러 누락 항목을 확인하세요. 추가 설치를 마친 뒤 **Find IP & connect**로 다시 연결하세요.
 - **설치가 중단됐을 때**는 Terminal의 오류를 확인하세요. 인터넷과 대상 기기의 저장 공간, 관리자 권한을 확인하고 **Check again**을 누르세요. 이미 설치된 항목이 계속 누락으로 표시되면 기존 Workspace의 경로와 버전을 확인하세요.
 

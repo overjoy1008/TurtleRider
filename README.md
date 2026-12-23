@@ -64,6 +64,8 @@ bash run.sh
 
 PC와 로봇을 같은 Wi-Fi에 연결하세요. **Robot** 탭에서 PC 점검이 끝나면 기기 번호를 입력하세요. [사진으로 보기 →](docs/robot.md)
 
+**Drive** 시작에 실패하면 **System check**가 자동으로 열립니다. **This PC**와 **Robot**에서 누락 항목을 확인하고 필요한 쪽에 설치하세요. [문제 해결 →](docs/robot.md#문제-해결)
+
 ## HUD 읽는 법
 
 원형 **LiDAR**의 빨간 점은 가까운 장애물이 있는 방향을 나타냅니다. [사진으로 보기 →](docs/hud.md)

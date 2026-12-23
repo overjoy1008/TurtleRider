@@ -52,6 +52,7 @@ def ensure(ssh,progress=None):
     result=ssh.execute('mkdir -p ~/'+workspace+'/src',5)
     if result.returncode:raise RuntimeError('팔 제어기 빌드 폴더 준비 실패')
     subprocess.run(['scp','-q','-r','-o','ControlPath='+str(ssh.socket),'-o','BatchMode=yes',
+                    '-o','ControlMaster=no','-o','ProxyCommand=/bin/false','-o','StrictHostKeyChecking=yes',
                     str(package),f'{ssh.user}@{ssh.ip}:~/{workspace}/src/'],check=True,timeout=25)
     build='set -e; source /opt/ros/jazzy/setup.bash; source ~/turtlebot3_ws/install/setup.bash; '+\
           'cd ~/'+workspace+'; export CMAKE_BUILD_PARALLEL_LEVEL=2 MAKEFLAGS=-j2; '+\
@@ -61,6 +62,7 @@ def ensure(ssh,progress=None):
     print('로봇 SSH$ '+build,flush=True)
     report('팔 제어기 최초 준비 중 · 다음부터 재사용',0)
     args=['ssh','-S',str(ssh.socket),'-o','BatchMode=yes','-o','ConnectTimeout=5',
+          '-o','ControlMaster=no','-o','ProxyCommand=/bin/false','-o','StrictHostKeyChecking=yes',
           '-o','ServerAliveInterval=5','-o','ServerAliveCountMax=2',
           f'{ssh.user}@{ssh.ip}','bash -lc '+shlex.quote(build)]
     with tempfile.NamedTemporaryFile(prefix='turtlerider-build-',suffix='.log') as log:
@@ -79,6 +81,8 @@ def ensure(ssh,progress=None):
                     time.sleep(.15)
             finally:
                 if process.poll() is None:process.kill();process.wait()
+    if process.returncode==255:
+        raise ConnectionError('SSH interrupted during the ARM build. Check the robot again to verify completion.')
     if process.returncode:raise RuntimeError('팔 슬라이더 제어기 빌드 실패 · 보드는 재시작하지 않았습니다.')
     report('팔 제어기 준비 완료',100)
     return workspace

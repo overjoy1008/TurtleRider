@@ -153,3 +153,111 @@ def test_optional_packages_are_never_in_drive_repair(monkeypatch):
     assert result['packages']==['required'] and result['optional']==['cam']
     busy=setup.report(groups,plan,True)
     assert not busy['install'] and not busy['install_optional']
+
+
+def wait_for_state(predicate):
+    end=time.monotonic()+3
+    while not predicate() and time.monotonic()<end:time.sleep(.015)
+    assert predicate()
+
+
+def test_drive_failure_preserves_logs_and_offers_real_inventory_only(tmp_path,monkeypatch):
+    calls=[]
+    pkg='ros-jazzy-coin-d4-driver'
+    monkeypatch.setattr(engine,'interfaces',lambda:[])
+    monkeypatch.setattr(engine.Engine,'loop',lambda self:None)
+    pc=setup.RobotSetup()
+    pc._set('ready',[],'')
+    def local():
+        calls.append('pc')
+        return dict(status='missing',packages=['ros-jazzy-launch-ros'],install=True,groups=[],files=[])
+    def probe(ssh,arm):
+        calls.append('pi')
+        ready='repair' in calls
+        return dict(host=ssh.host,status='ready' if ready else 'missing',groups=[],install=not ready,
+                    packages=[] if ready else [pkg],repository=False)
+    monkeypatch.setattr(setup,'pc_report',local)
+    monkeypatch.setattr(engine,'check_remote',probe)
+    def install(packages,repository,ssh):
+        assert packages==[pkg] and ssh.host=='tb3-07'
+        calls.append('repair')
+        return 0
+    monkeypatch.setattr(engine,'install_terminal',install)
+    robot=engine.Engine(False,data_root=tmp_path,robot_setup=pc)
+    robot.profile.update(host='tb3-07')
+    robot.ssh.host='tb3-07'
+    robot.robot_selected=robot.connected=True
+    def fail():
+        (robot.folder/'mapping.log').write_text('No module named malicious-untrusted-log-input')
+        raise RuntimeError('지도/TF')
+    monkeypatch.setattr(robot,'start_robot',fail)
+    try:
+        robot.start('client')
+        wait_for_state(lambda:robot.phase=='error')
+        state=robot.snapshot()
+        failure=state['startup_failure']
+        assert not state['session'] and not robot.connected and not robot.pilot and not robot.auto_connect
+        assert not failure['robot'] and 'library' in failure['advice']
+        assert 'malicious' not in str(failure)
+        assert (Path(failure['log'])/'mapping.log').exists() and (Path(failure['log'])/'startup.log').exists()
+        assert Path(failure['log']).parent==tmp_path/'sessions/failed'
+        assert calls==['pc','pi'] and state['robot_setup']['packages']==['ros-jazzy-launch-ros']
+        assert state['connection']['software']['install']
+        robot.inspect_robot(7,install=True)
+        wait_for_state(lambda:robot.phase=='lobby')
+        assert calls==['pc','pi','pi','repair','pi']
+        assert robot.connection['software']['status']=='ready'
+        robot.check_setup()
+        wait_for_state(lambda:len(calls)==6)
+        assert calls[-1]=='pc' and not robot.connected
+    finally:robot.close()
+
+
+def test_lost_build_connection_is_checked_again_without_repeating_the_build(tmp_path,monkeypatch):
+    calls=[]
+    class SSH:
+        host='tb3-52';ip='192.0.2.52'
+        def __init__(self):self.closed=threading.Event()
+        def close(self):self.closed.set()
+        def connect(self,*a,**kw):calls.append('login')
+    def probe(ssh,arm):
+        assert arm
+        calls.append('probe')
+        if calls.count('probe')==2:raise ValueError('SSH')
+        return dict(host=ssh.host,status='ready',groups=[],packages=[],install=False)
+    def prepare(*a):
+        calls.append('build')
+        raise ConnectionError('SSH interrupted')
+    monkeypatch.setattr(engine,'SSH',SSH)
+    monkeypatch.setattr(engine,'interfaces',lambda:[])
+    monkeypatch.setattr(engine.Engine,'loop',lambda self:None)
+    monkeypatch.setattr(engine,'check_remote',probe)
+    monkeypatch.setattr(engine,'arm_installed',lambda ssh:True)
+    monkeypatch.setattr(engine,'prepare_arm_controller',prepare)
+    monkeypatch.setattr(setup,'pc_report',lambda:dict(status='ready',packages=[],files=[]))
+    pc=setup.RobotSetup()
+    pc._set('ready',[],'')
+    robot=engine.Engine(False,data_root=tmp_path,robot_setup=pc)
+    try:
+        robot.connect({'number':52})
+        wait_for_state(lambda:robot.phase=='error')
+        assert robot.connection['software']['status']=='error'
+        assert 'SSH' in robot.startup_failure['advice'] and not robot.connected
+        robot.inspect_robot(52)
+        wait_for_state(lambda:robot.phase=='lobby')
+        assert robot.connection['software']['status']=='ready' and not robot.connected
+        assert calls==['login','probe','build','probe','login','probe']
+    finally:robot.close()
+
+
+def test_user_cancellation_does_not_open_recovery_or_repeat_diagnostics(tmp_path,monkeypatch):
+    monkeypatch.setattr(engine,'interfaces',lambda:[])
+    monkeypatch.setattr(setup,'pc_report',lambda:pytest.fail('No diagnosis during cancellation'))
+    robot=engine.Engine(False,data_root=tmp_path,robot_setup=setup.RobotSetup())
+    try:
+        robot.session_ending.set()
+        robot._diagnose_startup(RuntimeError(),robot.connection_generation)
+        robot.session_ending.clear()
+        robot._diagnose_startup(RuntimeError(),robot.connection_generation-1)
+        assert not robot.startup_failure
+    finally:robot.close()

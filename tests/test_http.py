@@ -156,8 +156,8 @@ def test_system_check_install_routes_accept_only_a_confirmed_number(server,monke
             request(url+'/api/setup/robot/install',payload,headers)
         assert error.value.code==400
     assert not actions
-    for path in ['robot','robot/camera','robot/install']:
+    for path in ['robot','robot/camera','robot/optional','robot/install']:
         payload={'number':7}
         if path!='robot':payload['confirmed']=True
         assert request(url+'/api/setup/'+path,payload,headers).status==200
-    assert actions==[(7,False,False),(7,True,True),(7,True,False)]
+    assert actions==[(7,False,False),(7,True,True),(7,True,True),(7,True,False)]

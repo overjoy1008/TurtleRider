@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
   const dialog=$('doctor'), field=$('doctor-number');
-  let robot=false, lastRows='', waiting=false;
+  let robot=false, lastRows='', waiting=false, lastFailure='', pcShown=false;
   const software=()=>state?.connection?.software;
   const number=()=>/^\d{1,3}$/.test(field.value)&&+field.value>=1&&+field.value<=202?+field.value:null;
   const target=()=>number()?'tb3-'+String(number()).padStart(2,'0'):'';
@@ -49,6 +49,13 @@
   }
   function render(){
     if(!dialog.open||!state?.robot_setup)return;
+    const failure=state.startup_failure;
+    show('doctor-recovery',!!failure&&(!robot||target()===failure.host));
+    if(failure){
+      $('doctor-failure').textContent=failure.title+' · '+failure.host.toUpperCase();
+      $('doctor-advice').textContent=failure.advice;
+      $('doctor-log').textContent=failure.log?'Logs · '+failure.log:'';
+    }
     const r=robot?(target()===software()?.host?software():null):state.robot_setup;
     const stop=locked(),busy=stop||(!robot&&r?.status==='checking');
     const packages=r?.packages||[],extras=r?.optional||[];
@@ -81,7 +88,7 @@
     $('doctor-scan').textContent=robot&&!r?'Check robot':'Check again';
     $('doctor-scan').classList.toggle('first-scan',robot&&!r);
     $('doctor-install').textContent=robot?'Install on '+summary:'Install on PC';
-    $('doctor-extra').textContent=robot?'Install camera tools':'Install recording tools';
+    $('doctor-extra').textContent=robot?'Install optional tools':'Install recording tools';
     show('doctor-files',!robot&&!!r?.files?.length);show('doctor-install',!!required);show('doctor-extra',!!optional);
     for(const id of ['doctor-install','doctor-extra','doctor-files'])$(id).disabled=busy||(!robot&&connected());
     $('doctor-done').textContent=readyForDrive?'Use '+summary:'Done';
@@ -111,7 +118,7 @@
   $('doctor-scan').onclick=()=>request();
   $('doctor-install').onclick=()=>request('install');
   $('doctor-files').onclick=()=>request('files');
-  $('doctor-extra').onclick=()=>request(robot?'camera':'recording');
+  $('doctor-extra').onclick=()=>request(robot?'optional':'recording');
   $('doctor-done').onclick=()=>{
     if(robot&&software()?.host===target()&&software().status==='ready'&&!connected()&&state.robot_setup.status==='ready'){
       selectedMode='robot';$('robot-number').value=String(number());updateLobby();
@@ -125,6 +132,18 @@
     const busy=locked();
     $('doctor-open').disabled=busy;
     $('doctor-open').classList.toggle('attention',software()?.status==='missing'||state.robot_setup.status==='missing');
+    const failure=state.startup_failure;
+    if(selectedMode!=='robot'||state.robot_setup.status==='ready')pcShown=false;
+    if(failure&&failure.id!==lastFailure&&!busy){
+      lastFailure=failure.id;
+      if(!dialog.open)dialog.showModal();
+      field.value=String(Number(failure.host.slice(4)));
+      select(failure.robot);
+      $('doctor-body').scrollTop=0;
+    }else if(!failure&&!busy&&!pcShown&&selectedMode==='robot'&&state.robot_setup.status==='missing'){
+      pcShown=true;
+      if(!dialog.open)open(false);
+    }
     if(dialog.open)render();
   };
 })();

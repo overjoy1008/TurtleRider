@@ -18,6 +18,9 @@
 #doctor-target>div{display:flex;align-items:center;gap:2px;padding:2px 12px;background:#0c0c0f;border:1px solid #44444b;border-radius:3px;color:#b9b7ba;font:17px monospace}
 #doctor-target input{width:54px;margin:0;padding:7px 0;background:none;border:none;font:inherit}
 #doctor-body{padding:4px 26px 14px;overflow:auto;min-height:0;overscroll-behavior:contain}
+#doctor-recovery{margin-top:12px;padding:10px 14px;background:#302620;border-left:2px solid #ffc370;line-height:1.4;color:#ffc370}
+#doctor-advice{margin:3px 0;color:#f0e7df;font-size:14px}
+#doctor-log{display:block;color:#c1b6ac;overflow-wrap:anywhere;font-size:12px;user-select:text}
 .doctor-state{align-items:center;margin:14px 0 6px;line-height:1.4;padding:14px 16px;background:#222226;border-left:2px solid #515156}
 #doctor-icon{display:grid;place-items:center;width:28px;height:28px;flex-shrink:0;border:1px solid currentColor;border-radius:50%;color:#ffc370;font-size:17px;font-weight:700}
 #doctor-icon[data-mode=ready],#doctor-icon[data-mode=idle]{color:var(--yellow)}
